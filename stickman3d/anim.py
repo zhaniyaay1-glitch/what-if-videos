@@ -80,6 +80,8 @@ def expr(t):
 def arm_fk(Tm,sh,sd,a,b,e):
     f=lambda A,B:Tm@V(np.sin(A)*np.cos(B),sd*np.sin(B),-np.cos(A)*np.cos(B)); u=f(a,b); v=f(a+e,b*.45); return sh+u*UA,sh+u*UA+v*FA,v
 def mixn(a,b,w): return nrm(a*(1-w)+b*w)
+def slerp(a,b,w):
+    o=np.arccos(np.clip(a@b,-1,1)); return a if o<1e-5 else (np.sin((1-w)*o)*a+np.sin(w*o)*b)/np.sin(o)
 def hold(t):
     z=K(t,10.45,0,10.62,0,10.82,-.075)
     if t>10.82: z=H(t,[(10.82,-.075,0),(TOSS,.045,1.3),(11.06,.095,0),(11.30,.05,0),(CATCH,.03,-.45),(11.54,-.055,0),(11.80,0,0)])
@@ -94,15 +96,17 @@ def pose(t):
         a=a*(1-j)+.50*j; b=b*(1-j)+.66*j; e=e*(1-j)+1.78*j
         sh=base+Tm@V(0,sd*.078,-.004+.004*br+.018*j); el,wr,fd=arm_fk(Tm,sh,sd,a,b,e); d=fd; n=Tm@V(.10,-sd,.0); n=mixn(n,Tm@V(1,0,.05),min(j,1)); cu=.34*(1-min(j,1))+.02; spd=.35+.65*min(j,1); pole=nrm(el-(sh+wr)/2+V(-.02,0,-.01))
         if S=='R':
-            q=K(t,6.92,0,7.24,1,7.95,1,8.28,0)                         # scratches the back of the head
-            if q>0:
-                k=np.sin(2*np.pi*3.6*(t-7.25))*K(t,7.24,0,7.36,1,7.84,1,7.95,0); tg=HC+HR@V(-.135,-.262,.105+.016*k); wr=wr+(tg-wr)*q+V(0,-.10,0)*np.sin(np.pi*q); d=mixn(d,HR@nrm(V(-.42,.42,.80)),q); n=mixn(n,HR@nrm(V(.30,.93,-.05)),q); pole=pole*(1-q)+V(-.15,-1,-.45)*q; cu=cu*(1-q)+(.42+.10*k)*q
+            q=K(t,6.76,0,7.20,1,7.91,1,8.36,0); qf=K(t,6.78,0,7.26,1,7.88,1,8.34,0)   # scratches the back of the head: elbow leads, hand follows
+            if max(q,qf)>0:                                              # each bone swings along its own arc, so the elbow never flips
+                k=np.sin(2*np.pi*3.6*(t-7.25))*K(t,7.26,0,7.38,1,7.76,1,7.88,0); tg=HC+HR@V(-.135,-.262,.105+.016*k); e1=ik(sh,tg,UA,FA,V(-.15,-1,-.45))
+                u=nrm(slerp(nrm(el-sh),nrm(e1-sh),q)); fm=nrm(V(.80,-.58,.12)); f=slerp(slerp(nrm(wr-el),fm,qf),slerp(fm,nrm(tg-e1),qf),qf); el=sh+u*UA; wr=el+f*FA; pole=nrm(el-(sh+wr)/2)
+                d=mixn(f,HR@nrm(V(-.42,.42,.80)),qf*qf); n=mixn(n,HR@nrm(V(.30,.93,-.05)),qf); cu=cu*(1-qf)+(.42+.10*k)*qf
             gd,gn=nrm(V(.80,.05,-.60)),nrm(V(-.60,.05,-.80)); hd,hn=nrm(V(.93,.10,.22)),nrm(V(-.22,.05,.97)); gw=AP-gn*.112-gd*(HANDL+.012)
             q=K(t,8.62,0,9.42,1); r=K(t,9.72,0,10.42,1)
             if q>0:
                 tg=gw+V(-.05,0,.16)*(1-ss((t-9.05)/.42)); wr=wr+(tg-wr)*q; d=mixn(d,gd,q); n=mixn(n,gn,q); pole=pole*(1-q)+V(-.5,-.55,.25)*q; cu=cu*(1-q)+K(t,9.38,.12,9.56,.60)*q; spd=.6
             if r>0:
-                g=hold(t); wr=wr*(1-r)+g*r+V(.05,-.02,0)*np.sin(np.pi*r); d=mixn(gd,hd,r); n=mixn(gn,hn,r); pole=mixn(V(-.5,-.55,.25),V(-.55,-.35,-.6),r); cu=K(t,9.9,.60,10.4,.46,10.88,.44,10.96,.20,11.36,.18,11.48,.46)
+                g=hold(t); wr=wr*(1-r)+g*r+V(.05,-.02,0)*np.sin(np.pi*r); d=slerp(gd,hd,r); n=nrm((gn*(1-r)-hn*r)*np.cos(np.pi*r)+V(0,1,0)*np.sin(np.pi*r)); pole=mixn(V(-.5,-.55,.25),V(-.55,-.35,-.6),r); cu=K(t,9.9,.60,10.4,.46,10.88,.44,10.96,.20,11.36,.18,11.48,.46)
         v=wr-sh; l=np.linalg.norm(v); m=(UA+FA)*.985
         if l>m*.93: wr=sh+v/l*(m*.93+m*.07*np.tanh((l-m*.93)/(m*.07)))
         J['ar'+S]=base+up*.018+Tm@V(0,sd*.010,0); J['sh'+S]=sh; J['el'+S]=ik(sh,wr,UA,FA,pole); J['wr'+S]=wr; J['hd'+S]=d; J['hn'+S]=n; J['cu'+S]=cu; J['sp'+S]=spd
