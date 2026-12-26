@@ -1,0 +1,6 @@
+// node render.js OUTDIR all | node render.js OUTDIR 0.5,2,3.1   -> JPEG frames at 30 fps, drawn by 4 pages in parallel
+const {chromium}=require("playwright"),fs=require("fs"),path=require("path");
+(async()=>{const[,,out,what]=process.argv;fs.mkdirSync(out,{recursive:true});const N=900,all=what=="all",list=all?[...Array(N).keys()].map(i=>[i,i/30]):what.split(",").map(Number).map(t=>[Math.round(t*30),t]);
+const b=await chromium.launch();let n=0;const go=async()=>{const p=await b.newPage({viewport:{width:1080,height:1920}});p.on("pageerror",e=>console.log("ERR",e.message));await p.setContent('<canvas id="c" width="1080" height="1920"></canvas>');for(const f of["kit.js","genes.js"])await p.addScriptTag({content:fs.readFileSync(path.join(__dirname,f),"utf8")});await p.evaluate(()=>window.setup());
+ while(n<list.length){const[i,t]=list[n++];const d=await p.evaluate(t=>{window.frame(t);return document.getElementById("c").toDataURL("image/jpeg",.96)},t);fs.writeFileSync(path.join(out,`f${String(i).padStart(4,"0")}.jpg`),Buffer.from(d.slice(23),"base64"))}};
+const T=Date.now();await Promise.all([0,1,2,3].map(go));await b.close();console.log(list.length,"frames",((Date.now()-T)/1000).toFixed(1),"s")})();
