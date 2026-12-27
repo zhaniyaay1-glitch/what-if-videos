@@ -6,6 +6,7 @@ from mathutils import Vector
 import numpy as np
 import lib
 from lib import *
+from heart import set_heart
 
 OUT = sys.argv[1]; lib.DENS = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
 t0 = time.time()
@@ -16,7 +17,6 @@ FUR = fur_mat('Шерсть'); FUZZ = fur_mat('Пух пряжи', tip=1.1, root
 SKIN = principled('Кожа под мехом', attr=True, rough=.8)
 YARN = principled('Пряжа', attr=True, rough=.85, sheen=.4)
 GOLD = principled('Золото', srgb('#E39A2E'), rough=.26, metal=1)
-DULL = principled('Потускневшее золото', srgb('#8F7A5C'), rough=.42, metal=1)
 CORD = principled('Шнурок', srgb('#5A3422'), rough=.6)
 LINE = principled('Тёмная линия', srgb('#2A1416'), rough=.45)
 NOSE = principled('Нос', srgb('#E8848A'), rough=.3, coat=.6, sss=.2)
@@ -51,6 +51,23 @@ def seg2(p, a, b):
     return np.linalg.norm(q - a - h[:, None] * ab, axis=1)
 
 
+def pivot(name, parent, loc, build):
+    """ось вращения: дети построены в координатах parent, но крутятся вокруг loc"""
+    from mathutils import Matrix
+    e = empty(name, parent, loc); build(e)
+    for o in bpy.data.objects:
+        if o.parent == e: o.matrix_parent_inverse = Matrix.Translation(-Vector(loc))
+    return e
+
+
+def heart_mat(ch):
+    m, N, L = lib._new(ch + '_сердце_мат'); b = N['Principled BSDF']
+    lw = N.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .35
+    r = ramp(N, [(0, A(1, .035, .012)), (.5, A(1, .004, .008)), (1, A(.5, .0, .008))]); L.new(lw.outputs['Facing'], r.inputs[0])
+    L.new(r.outputs[0], b.inputs['Emission Color']); b.inputs['Roughness'].default_value = .26; b.inputs['Coat Weight'].default_value = .5
+    return m
+
+
 def mixc(c, k, d):
     return c * (1 - k[:, None]) + np.asarray(d) * k[:, None]
 
@@ -78,7 +95,7 @@ def heart_mesh():
 
 
 def medallion(ch, y, z, lit):
-    GM = GOLD if lit else DULL
+    GM = principled(ch + '_оправа_мат', srgb('#E39A2E'), rough=.26, metal=1)
     e = empty(ch + '_медальон', bodies[ch], (0, y, z), (-8, 0, 0))
 
     def f(P):
@@ -90,14 +107,7 @@ def medallion(ch, y, z, lit):
         ball('бусина', (.163 * math.cos(a), -.022, .163 * math.sin(a)), .009, GM, e, seg=12)
     a = np.linspace(0, 2 * np.pi, 25); tube(ch + '_ушко', np.stack([.036 * np.cos(a), 0 * a, .238 + .036 * np.sin(a)], -1), .011, GM, e)
     V, F = heart_mesh()
-    if lit:
-        m, N, L = lib._new('Сердце горит'); b = N['Principled BSDF']
-        lw = N.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .35
-        r = ramp(N, [(0, A(1, .035, .012)), (.5, A(1, .004, .008)), (1, A(.5, .0, .008))]); L.new(lw.outputs['Facing'], r.inputs[0])
-        L.new(r.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = .5
-        b.inputs['Base Color'].default_value = (.45, .006, .01, 1); b.inputs['Roughness'].default_value = .3; b.inputs['Coat Weight'].default_value = .35
-    else:
-        m = principled('Сердце погасло', srgb('#5C3A46'), rough=.22, coat=1, emit=(.8, .06, .05), power=.05)
+    m = heart_mat(ch)
     o = mesh_obj(ch + '_сердце', V, F, m, e); o.scale = (.122,) * 3; o.location = (0, -.030, -.010)
     # шнурок к шарфу
     for s in (-1, 1):
@@ -114,7 +124,7 @@ def scarf(ch, body, c1, c2, side):
         wob = 1 + .025 * np.sin(3 * ph + k)
         P = np.stack([r * 1.03 * np.cos(th) * wob, r * np.sin(th) * wob, z + tl * np.sin(th + 1 + k) + .012 * np.sin(4 * th)], -1)
         T = np.stack([np.cos(th), np.sin(th), .25 + 0 * th], -1); W = np.stack([-.25 * np.cos(th), -.25 * np.sin(th), 1 + 0 * th], -1)
-        knit(f'{ch}_шарф{k}', P, W, T, np.full(160, a), np.full(160, b), YARN, bodies[ch], lambda u: np.tile(c1, (len(u), 1)), closed=True, fuzz=9000, fmat=FUZZ)
+        knit(f'{ch}_шарф{k}', P, W, T, np.full(160, a), np.full(160, b), YARN, bodies[ch], lambda u: np.tile(c1, (len(u), 1)), closed=True, fuzz=4200, fmat=FUZZ)
     # свисающий конец — сбоку, чтобы не закрывать медальон
     zz = np.linspace(.92, .30, 60); xx = side * (.30 + .06 * np.linspace(0, 1, 60) + .012 * np.sin(np.linspace(0, 7, 60)))
     yy = np.array([surf_y(body, x, z) for x, z in zip(xx, np.minimum(zz, .86))]) - .085
@@ -122,7 +132,7 @@ def scarf(ch, body, c1, c2, side):
     P = np.stack([xx, yy, zz], -1); n = grad(body, np.stack([xx, yy, np.minimum(zz, .8)], -1)); n[:, 2] = 0; n = norm(n)
     W = norm(np.cross(n, A(0, 0, 1)))
     stripes = lambda u: np.where((((u > .70) & (u < .76)) | ((u > .82) & (u < .88)))[:, None], c2, c1)
-    knit(f'{ch}_конец', P, W, n, np.full(60, .115), np.full(60, .036), YARN, bodies[ch], stripes, fuzz=5000, fmat=FUZZ)
+    knit(f'{ch}_конец', P, W, n, np.full(60, .115), np.full(60, .036), YARN, bodies[ch], stripes, fuzz=2400, fmat=FUZZ)
     # бахрома
     m = 420; u = rng.uniform(-1, 1, m); g = np.round(u * 4) / 4
     p0 = P[-1] + W[-1] * (u * .105)[:, None] + n[-1] * rng.uniform(-.02, .02, (m, 1))
@@ -183,18 +193,18 @@ for ch, c in CFG.items():
         pts = [(s * .31, -.04, .84), el, hd]; tip = A(*hd) + norm(A(*hd) - A(*el)) * .03
         arm = lambda P, pts=pts, tip=tip: smin(chain(P, pts, [.11, .105, .10], .06), sph(P, tip, .128), .07)
         allp = np.array(pts + [tuple(tip)])
-        part(ch + '_рука', arm, allp.min(0) - .2, allp.max(0) + .2, .025, B,
+        pivot(f"{ch}_рука_{'in' if s == si else 'out'}", B, pts[0], lambda E_: part(ch + '_рука_ч', arm, allp.min(0) - .2, allp.max(0) + .2, .025, E_,
              lambda p, tip=tip, c=c, kit=kit: mixc(mixc(np.tile(c['base'], (len(p), 1)), (.7 if kit else 0) * sstep(.4, .8, np.sin(np.linalg.norm(p - tip, axis=1) * 30)), c['dark']),
                                                    sstep(.22, .15, np.linalg.norm(p - tip, axis=1)), c['light']),
-             13000, lambda p, tip=tip: .035 + .03 * sstep(.12, .3, np.linalg.norm(p - tip, axis=1)), lambda p, pts=pts: chain_tan(p, pts), clump=.5)
+             13000, lambda p, tip=tip: .035 + .03 * sstep(.12, .3, np.linalg.norm(p - tip, axis=1)), lambda p, pts=pts: chain_tan(p, pts), clump=.5))
     # ---- хвост
     if kit:
         tp = [(-.10, .34, .22), (-.48, .50, .16), (-.80, .44, .34), (-.90, .32, .68), (-.76, .24, .95)]
         tf = lambda P: chain(P, tp, [.09, .11, .13, .13, .05], .08)
         tl = np.array(tp)
-        part('kitten_хвост', tf, tl.min(0) - .2, tl.max(0) + .2, .03, B,
+        pivot('kitten_хвост_ось', B, tp[0], lambda E_: part('kitten_хвост', tf, tl.min(0) - .2, tl.max(0) + .2, .03, E_,
              lambda p: mixc(mixc(np.tile(c['base'], (len(p), 1)), .8 * sstep(.3, .8, np.sin(p[:, 2] * 24 + p[:, 0] * 6)), c['dark']), sstep(.78, .9, p[:, 2]), c['light']),
-             17000, lambda p: np.full(len(p), .15), lambda p: chain_tan(p, tp), clump=.6)
+             17000, lambda p: np.full(len(p), .15), lambda p: chain_tan(p, tp), clump=.6))
     else:
         tf = lambda P: sph(P, (.12, .46, .24), .15)
         part('bunny_хвост', tf, (-.1, .25, .05), (.35, .68, .45), .03, B, lambda p: np.tile(c['light'], (len(p), 1)), 5000, lambda p: np.full(len(p), .1), lambda p: p - A(.12, .4, .3), lay=.2)
@@ -257,12 +267,12 @@ for ch, c in CFG.items():
     # ---- уши
     for s in (-1, 1):
         if kit:
-            E = empty(f'{ch}_ухо', H, (s * .45, .06, .40), (8, s * 24, s * -8)); fl = .42
+            E = empty(f"{ch}_ухо_{'L' if s < 0 else 'R'}", H, (s * .45, .06, .40), (8, s * 24, s * -8)); fl = .42
             pts, rad = [(0, 0, 0), (0, 0, .30), (0, 0, .56)], [.27, .175, .035]
             
         else:
             flop = s == 1; fl = .42
-            E = empty(f'{ch}_ухо', H, (s * .27, .06, .50), (4, s * 8, 0))
+            E = empty(f"{ch}_ухо_{'L' if s < 0 else 'R'}", H, (s * .27, .06, .50), (4, s * 8, 0))
             if flop: pts, rad = [(0, 0, 0), (.04, 0, .38), (.16, -.02, .72), (.42, -.10, .86), (.66, -.22, .66), (.72, -.30, .44)], [.12, .17, .185, .18, .15, .07]
             else: pts, rad = [(0, 0, 0), (-.02, 0, .40), (-.05, 0, .85), (-.05, 0, 1.18)], [.12, .175, .175, .055]
             
@@ -285,18 +295,19 @@ for ch, c in CFG.items():
     up, lo, roll = c['lids']
     for s in (-1, 1):
         P0 = (s * ex, ey, ez)
-        eyes[ch].append(ball(f'{ch}_глаз', P0, er, EM, H, seg=64))
-        G = empty(f'{ch}_блики', H, P0)
+        eyes[ch].append(ball(f"{ch}_глаз_{'L' if s < 0 else 'R'}", P0, er, EM, H, seg=64))
+        G = empty(f"{ch}_блики_{'L' if s < 0 else 'R'}", H, P0)
         for d, r in ((A(-.34, -.86, .40), .040), (A(.30, -.90, -.30), .017)):
             d = norm(d); ball('блик', tuple(d * er * 1.012), r, GLINT, G, scale=(1, .35, 1)).rotation_euler = (0, 0, math.atan2(d[0], -d[1]))
-        LD = empty(f'{ch}_веки', H, P0, (0, s * roll, 0)); R = er * 1.05; al = np.radians(np.linspace(6, 174, 40))
+        R = er * 1.05; al = np.radians(np.linspace(6, 174, 40))
         lc = c['base'] if kit else c['base'] * .92
-        for a0, a1 in ((up, 125), (-lo, -125)):
+        for a0, a1 in ((up, 205), (-lo, -150)):
+            LD = empty(f"{ch}_веко_{'верх' if a0 > 0 else 'низ'}_{'L' if s < 0 else 'R'}", H, P0, (0, s * roll, 0))
             ph = np.radians(np.linspace(a0, a1, 24))
             V = np.stack([np.outer(np.cos(al), np.ones(24)), -np.outer(np.sin(al), np.cos(ph)), np.outer(np.sin(al), np.sin(ph))], -1) * R
             i = np.arange(960).reshape(40, 24); F = np.concatenate([np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:]], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 3)])
-            VV = V.reshape(-1, 3); mesh_obj(f'{ch}_веко', VV, F, SKIN, LD, colors=np.tile(lc * .8, (960, 1)))
-            fur(f'{ch}_веко_мех', lambda P: sph(P, (0, 0, 0), R), VV, F, 4200, lambda p: np.full(len(p), .022), lambda p, lc=lc: np.tile(lc, (len(p), 1)),
+            VV = V.reshape(-1, 3); mesh_obj(f'{ch}_веко_кожа', VV, F, SKIN, LD, colors=np.tile(lc * .8, (960, 1)))
+            fur(f'{ch}_веко_мех', lambda P: sph(P, (0, 0, 0), R), VV, F, 6000, lambda p: np.full(len(p), .022), lambda p, lc=lc: np.tile(lc, (len(p), 1)),
                 lambda p, a=a0: np.tile(A(0, .3, 1. if a > 0 else -1.), (len(p), 1)), FUR, LD, lay=.8, clump=.2, r0=.003)
             tube(f'{ch}_контур', V[:, 0] * 1.004, (.013 if a0 > 0 else .007) * np.sin(al) ** .5, LINE, LD)
     # ---- нос, рот, усы
@@ -309,7 +320,13 @@ for ch, c in CFG.items():
     X = np.linspace(-1, 1, 41)
     if kit: Z = zm - .062 * np.abs(np.sin(np.pi * np.abs(X) ** .9 * .80)) + .050 * sstep(.75, 1, np.abs(X)); X = X * .185
     else: Z = zm - .022 * np.abs(np.sin(np.pi * np.abs(X) * .7)) - .008 * X ** 2; X = X * .095
-    tube(ch + '_рот', [pr(x, z) for x, z in zip(X, Z)], .0105 * (1 - .5 * np.abs(np.linspace(-1, 1, 41)) ** 3), LINE, H)
+    U_ = np.linspace(-1, 1, 41); wd = .0105 * (1 - .5 * np.abs(U_) ** 3)
+    mo = tube(ch + '_рот', [pr(x, z) for x, z in zip(X, Z)], wd, LINE, H)
+    if kit: X2, Z2 = U_ * .13, zm - .030 * np.abs(np.sin(np.pi * np.abs(U_) * .75)) - .012 * U_ ** 2           # спокойный, без улыбки
+    else: X2, Z2 = U_ * .165, zm - .060 * np.abs(np.sin(np.pi * np.abs(U_) ** .9 * .80)) + .050 * sstep(.75, 1, np.abs(U_))  # улыбка
+    m2 = tube('_tmp', [pr(x, z) for x, z in zip(X2, Z2)], wd, LINE, H); mo.shape_key_add(name='Основа'); kb = mo.shape_key_add(name='Другой'); kb.value = 0
+    for a_, b_ in zip(kb.data, m2.data.vertices): a_.co = b_.co
+    bpy.data.objects.remove(m2)
     if not kit:
         for s in (-1, 1):
             tf = lambda P: np.linalg.norm(np.maximum(np.abs(P) - A(.012, .006, .024), 0), axis=1) - .012
@@ -326,7 +343,7 @@ for ch, c in CFG.items():
 bpy.context.view_layer.update()
 world = lambda o, p=(0, 0, 0): o.matrix_world @ Vector(p)
 hk = heads['kitten']; hb = heads['bunny']
-MED = [o for o in bpy.data.objects if o.name == 'kitten_сердце'][0]
+MED = bpy.data.objects['kitten_сердце']
 targets = dict(kitten=world(hb, (0, -.6, -.02)), bunny=world(MED))
 
 
@@ -445,15 +462,16 @@ area('Ключевой', (-3.6, -5.2, 4.6), 2.2, 300, (1, .87, .74))
 area('Заполняющий', (4.2, -5.5, 2.2), 4.5, 85, (.74, .80, 1))
 area('Контур слева', (-3.4, 3.6, 3.8), 1.6, 300, (.62, .74, 1), (-.7, 0, 1.6))
 area('Контур справа', (3.4, 3.2, 3.9), 1.6, 330, (1, .70, .74), (.7, 0, 1.6))
-pl = bpy.data.lights.new('Свет сердца', 'POINT'); pl.energy = 15; pl.color = (1, .36, .14); pl.shadow_soft_size = .10
-po = bpy.data.objects.new('Свет сердца', pl); sc.collection.objects.link(po); po.location = world(MED, (0, -3.4, .8))
-
-# свет сердца не выжигает саму оправу
-ex_ = bpy.data.collections.new('Без света сердца')
-for o in bpy.data.objects:
-    if o.name in ('kitten_сердце', 'kitten_оправа') or (o.name.startswith('бусина') and o.parent.name.startswith('kitten')): ex_.objects.link(o)
-po.light_linking.receiver_collection = ex_
-for q in ex_.collection_objects: q.light_linking.link_state = 'EXCLUDE'
+def heart_light(name, loc, own):
+    pl = bpy.data.lights.new(name, 'POINT'); pl.energy = 15; pl.color = (1, .36, .14); pl.shadow_soft_size = .10
+    po = bpy.data.objects.new(name, pl); sc.collection.objects.link(po); po.location = loc
+    if own:  # свет сердца не выжигает собственную оправу
+        ex_ = bpy.data.collections.new('Без света: ' + own)
+        for o in bpy.data.objects:
+            if o.name in (own + '_сердце', own + '_оправа') or (o.name.startswith('бусина') and o.parent.name.startswith(own)): ex_.objects.link(o)
+        po.light_linking.receiver_collection = ex_
+        for q in ex_.collection_objects: q.light_linking.link_state = 'EXCLUDE'
+    return po
 
 
 def glow(name, loc, rad, color, power, fall=2.6, hole=0):
@@ -461,7 +479,7 @@ def glow(name, loc, rad, color, power, fall=2.6, hole=0):
     tc = N.new('ShaderNodeTexCoord'); ln = N.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; L.new(tc.outputs['Object'], ln.inputs[0])
     a = N.new('ShaderNodeMath'); a.operation = 'SUBTRACT'; a.use_clamp = True; a.inputs[0].default_value = 1; L.new(ln.outputs['Value'], a.inputs[1])
     b = N.new('ShaderNodeMath'); b.operation = 'POWER'; b.inputs[1].default_value = fall; L.new(a.outputs[0], b.inputs[0])
-    c = N.new('ShaderNodeMath'); c.operation = 'MULTIPLY'; c.inputs[1].default_value = power; L.new(b.outputs[0], c.inputs[0])
+    c = N.new('ShaderNodeMath'); c.operation = 'MULTIPLY'; c.name = 'Сила'; c.inputs[1].default_value = power; L.new(b.outputs[0], c.inputs[0])
     if hole:  # не засвечивать сам предмет
         k = N.new('ShaderNodeMapRange'); k.interpolation_type = 'SMOOTHSTEP'; k.inputs['From Min'].default_value = hole * .75; k.inputs['From Max'].default_value = hole * 1.15
         L.new(ln.outputs['Value'], k.inputs['Value']); kk = N.new('ShaderNodeMath'); kk.operation = 'MULTIPLY'; L.new(c.outputs[0], kk.inputs[0]); L.new(k.outputs[0], kk.inputs[1]); c = kk
@@ -473,10 +491,20 @@ def glow(name, loc, rad, color, power, fall=2.6, hole=0):
     o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
 
 
-glow('Ореол сердца', world(MED, (0, -1.6, 0)), .66, A(1, .16, .05), 1.1, 2.6, .27)
+for ch in CFG:
+    M_ = bpy.data.objects[ch + '_сердце']; heart_light(ch + '_свет', world(M_, (0, -3.4, .8)), ch)
+    glow(ch + '_ореол', world(M_, (0, -1.6, 0)), .66, A(1, .16, .05), 1.1, 2.6, .27)
+set_heart('kitten', 1); set_heart('bunny', 0)
+# летящее сердце: на стоп-кадре спрятано
+V, F = heart_mesh(); fm = heart_mat('fly'); fm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .55
+fm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.45, .006, .01, 1)
+fo = mesh_obj('Летящее сердце', V, F, fm); fo.scale = (.10,) * 3; heart_light('fly_свет', (0, -1, 1), None); glow('fly_ореол', (0, -1, 1), .5, A(1, .16, .05), 1.3, 2.4, .27)
+for n in ('Летящее сердце', 'fly_свет', 'fly_ореол'): bpy.data.objects[n].hide_render = True
 glow('Ореол луны', at(.50, .66, 59), 8.5, srgb('#FFD9A8'), .55, 3.2)
 
 s = sc.render; s.engine = 'CYCLES'; s.resolution_x, s.resolution_y = 1080, 1920; s.fps = 24
+for m in bpy.data.materials:  # мелкие светящиеся предметы не считаем источниками света
+    if m.name in ('Луна', 'Звёзды', 'Снежинки', 'Искры', 'Блик', 'Ели', 'Снег') or 'реол' in m.name or m.name.endswith('_глаз'): m.cycles.emission_sampling = 'NONE'
 cy = sc.cycles; cy.device = 'CPU'; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'
 cy.max_bounces = 8; cy.transmission_bounces = 5; cy.diffuse_bounces = 3; cy.glossy_bounces = 3; cy.sample_clamp_indirect = 4; cy.caustics_reflective = cy.caustics_refractive = False
 sc.cycles_curves.shape = 'RIBBONS'; sc.cycles_curves.subdivisions = 2

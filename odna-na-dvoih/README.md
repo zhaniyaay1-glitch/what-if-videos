@@ -34,3 +34,17 @@ python scripts/post.py raw.png frame.png            # свечение и вин
 ```
 
 Готовые кадры лежат в `stills/`.
+
+### Пилот, 8 секунд
+
+```
+pip install fonttools brotli
+python scripts/build_scene.py scene.blend 0.7
+python scripts/anim.py scene.blend frames 50 14       # 192 кадра 540×960, готовые пропускаются
+python scripts/sound.py sound.wav                     # оригинальная музыка и звуки, без чужих записей
+python scripts/assemble.py frames sound.wav fonts/Nunito-800.ttf pilot.mp4
+```
+
+Планы: 0–2,5 с сердце зайчонка гаснет; 2,5–5,5 с сердце Пуха перелетает к другу; 5,5–8 с зайчонок оживает, Пух закрывает глаза.
+
+Шрифт титров — Nunito, лицензия OFL 1.1 (`fonts/LICENSE`).

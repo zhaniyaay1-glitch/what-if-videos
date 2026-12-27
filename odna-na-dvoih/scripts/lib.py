@@ -148,7 +148,7 @@ def fur(name, f, V, F, n, length, color, comb, mat, parent, lay=.55, clump=.55, 
 
 
 # ---------- вязаная лента ----------
-def knit(name, path, W, T, a, b, mat, parent, col, closed=False, st=.044, amp=.013, res=9, fuzz=0, fmat=None):
+def knit(name, path, W, T, a, b, mat, parent, col, closed=False, st=.050, amp=.020, res=9, fuzz=0, fmat=None):
     """path (n,3), W ширина, T толщина (n,3); a,b полуоси сечения (массивы n)"""
     seg = np.linalg.norm(np.diff(path, axis=0), axis=1); s = np.r_[0, np.cumsum(seg)]
     n = int(s[-1] / st * res)
@@ -176,7 +176,7 @@ def knit(name, path, W, T, a, b, mat, parent, col, closed=False, st=.044, amp=.0
     F = F.tolist()
     if not closed:
         F += [idx[0][::-1].tolist(), idx[-1].tolist()]
-    C = np.repeat(col(q / s[-1])[:, None], m, 1) * (.72 + .36 * h)[..., None]
+    C = np.repeat(col(q / s[-1])[:, None], m, 1) * (.50 + .62 * h)[..., None]
     V = V.reshape(-1, 3); C = np.clip(C.reshape(-1, 3), 0, 1)
     me = bpy.data.meshes.new(name); me.from_pydata(V.tolist(), [], F)
     me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
