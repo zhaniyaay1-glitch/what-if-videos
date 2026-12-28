@@ -18,7 +18,18 @@ del tools\uv.zip
 set UV_PYTHON_INSTALL_DIR=%~dp0tools\python
 set UV_CACHE_DIR=%~dp0tools\cache
 if not exist .venv tools\uv.exe venv .venv --python 3.12 --managed-python || goto bad
-tools\uv.exe pip install --python .venv\Scripts\python.exe anthropic==2.25.0 pydantic==2.14.4 cryptography==51.0.1 numpy==2.5.5 soundfile==0.14.0 || goto bad
+if not exist tools\tmp mkdir tools\tmp
+set TMP=%~dp0tools\tmp
+set TEMP=%~dp0tools\tmp
+set UV_CONCURRENT_INSTALLS=1
+set TRY=0
+:again
+set /a TRY+=1
+tools\uv.exe pip install --python .venv\Scripts\python.exe anthropic==2.25.0 pydantic==2.14.4 cryptography==51.0.1 numpy==2.5.5 soundfile==0.14.0 && goto ready
+if %TRY% GEQ 15 goto bad
+timeout /t 5 /nobreak >nul
+goto again
+:ready
 echo.
 echo  Done. Now open "3 Start game.bat".
 echo  For spoken talk with the AI characters, first run "2 Install AI voices.bat".
