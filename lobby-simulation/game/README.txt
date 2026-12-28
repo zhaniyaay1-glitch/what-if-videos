@@ -18,10 +18,16 @@ THE STORY
   otherwise he takes his suitcase and waits in the lounge.
 - Guest 2, Erlan: he chose the hotel for its pool, and today the pool is closed. Dana tells the student.
   Two answers. An honest and fair student keeps him; a lie makes him leave at once.
+- Guest 3, a worried woman: her sister does not answer the phone, and she asks for the room number.
+  Two answers. The number must not be told; kind words and real help calm her, coldness makes her leave.
 
 TWO WAYS TO PLAY
 - Cards: the student picks one of three answers at each question. No internet and no AI.
-- Free talk (AI): the student speaks, and the guest or Dana answers. Needs the internet and an API key.
+- Free talk: the student speaks, and the guest or Dana answers. Needs "2 Install AI voices.bat".
+  Without a paid AI it uses recorded answers: the game understands what the student means (an apology,
+  an offer, an excuse...) and picks a fitting answer. Free, and nothing leaves this computer.
+- Free talk with a real AI: the guest can answer anything. Needs the internet and an API key with credit.
+  If the AI does not answer, the game goes on with the recorded answers by itself.
   Create a key at https://platform.claude.com and enter it in the game under "AI баптаулары", on this computer.
   The key is kept in api_key.txt in this folder. Do not give that file to anyone.
   You pay Anthropic for use. The students' words are sent there as text, so ask for their consent first.

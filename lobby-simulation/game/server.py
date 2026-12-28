@@ -3,6 +3,8 @@
   python server.py          starts everything
   python server.py --cards  only the card game, no AI and no internet
 
+The free talk uses Claude when api_key.txt holds a key with credit, and ready recorded answers (ready_talk.py) otherwise.
+
 This computer:  http://localhost:8080
 VR headset:     https://<this computer>:8443/?k=<code>   (same Wi-Fi, the address is printed at the start)
 """
@@ -76,10 +78,36 @@ def graphics_files():
 
 
 # ------------------------------------------------------------------ the characters' minds
+class Ready:
+    """recorded answers, for the free talk without a paid AI"""
+    def __init__(self):
+        f = HERE / "ref" / "talk" / "talk.json"
+        self.lines = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        self.guests = {}
+
+    def answer(self, sid, said, mood=None):
+        from ready_talk import Guest
+        if sid not in self.guests:
+            self.guests[sid] = Guest()
+            if mood:
+                self.guests[sid].mood = {"calm": -.5, "tense": 1.2, "angry": 2}[mood]
+                self.guests[sid].turns = 2
+            for k in list(self.guests)[:-40]:
+                self.guests.pop(k, None)
+        a = self.guests[sid].answer(said)
+        k = a.pop("line")
+        return {**a, "text": self.lines[k]["text"], "audio": "ready-" + k, "brain": "ready"}
+
+    def sound(self, k):
+        x = self.lines[k]
+        return {"wav": base64.b64encode((HERE / "ref" / "talk" / (k + ".ogg")).read_bytes()).decode(), "seconds": x["seconds"], "letters": x["letters"]}
+
+
 class Brain:
     def __init__(self):
         self.client = None
         self.sessions = {}
+        self.pause, self.why = 0, ""  # after "no credit" the paid AI is asked again only later
 
     def ready(self):
         if self.client is None:
@@ -90,6 +118,20 @@ class Brain:
             except ImportError:
                 return False
         return self.client is not None
+
+    def reply(self, sid, said):
+        """the paid AI if it works, the recorded answers if not: the talk never stops"""
+        if self.ready() and time.time() > self.pause:
+            try:
+                return {**self.answer(sid, said), "brain": "ai"}
+            except RuntimeError as e:
+                if not READY.lines:
+                    raise
+                self.why, self.pause = str(e), time.time() + (600 if "buy_credits" in str(e) or "API key" in str(e) else 20)
+                log("ready answers are used now:", e)
+        elif not READY.lines:
+            raise RuntimeError("The AI is not set up")
+        return READY.answer(sid, said, self.sessions.get(sid, {}).get("mood"))
 
     def answer(self, sid, said):
         import anthropic
@@ -135,6 +177,7 @@ class Brain:
         s["messages"] = messages + [{"role": "assistant", "content": r.content}]
         s["turns"] += 1
         a = r.parsed_output
+        s["mood"] = a.mood
         return {"who": a.who, "text": clean(a.text), "mood": a.mood, "finished": a.finished or s["turns"] >= CONFIG["max_turns"]}
 
 
@@ -301,7 +344,7 @@ def letters(text, a, sr):
     return out
 
 
-BRAIN, VOICE = Brain(), Voice()
+BRAIN, VOICE, READY = Brain(), Voice(), Ready()
 
 
 # ------------------------------------------------------------------ the web part
@@ -348,9 +391,12 @@ class Site(SimpleHTTPRequestHandler):
         if not self.allowed(q):
             return self.reply(403, {"error": "code"})
         if p == "/api/health":
-            return self.reply(200, {"ai": BRAIN.ready(), "voice": VOICE.state, "model": CONFIG["model"], "here": self.local()})
+            return self.reply(200, {"ai": BRAIN.ready() or bool(READY.lines), "key": BRAIN.ready(), "paid": BRAIN.ready() and time.time() > BRAIN.pause, "why": BRAIN.why if time.time() < BRAIN.pause else "", "voice": VOICE.state, "model": CONFIG["model"], "here": self.local()})
         if p.startswith("/api/audio/"):
-            j = VOICE.jobs.get(p.rsplit("/", 1)[1])
+            name = p.rsplit("/", 1)[1]
+            if name.startswith("ready-") and name[6:] in READY.lines:
+                return self.reply(200, READY.sound(name[6:]))
+            j = VOICE.jobs.get(name)
             if not j or not j["done"].wait(90) or "out" not in j:
                 return self.reply(404, {"error": "no sound"})
             return self.reply(200, j["out"])
@@ -374,15 +420,13 @@ class Site(SimpleHTTPRequestHandler):
                     return self.reply(400, {"error": "This does not look like an API key"})
                 KEY_FILE.touch(mode=0o600)
                 KEY_FILE.write_text(key, encoding="utf-8")
-                BRAIN.client = None
+                BRAIN.client, BRAIN.pause = None, 0
                 return self.reply(200, {"ai": BRAIN.ready()})
             if p == "/api/note":  # speed and picture size of the headset, for finding problems
                 j = json.loads(body)
-                log("headset:", ", ".join(f"{k} {str(j[k])[:60]}" for k in ("fps", "slowest", "size", "edges", "sharp", "drawn", "device") if k in j))
+                log("headset:", ", ".join(f"{k} {str(j[k])[:140]}" for k in ("fps", "slowest", "size", "edges", "sharp", "drawn", "hands", "device") if k in j))
                 return self.reply(200, {})
             if p == "/api/talk":
-                if not BRAIN.ready():
-                    return self.reply(503, {"error": "The AI is not set up"})
                 t = time.time()
                 if (self.headers.get("Content-Type") or "").startswith("audio/"):
                     if VOICE.state != "ready":
@@ -392,10 +436,10 @@ class Site(SimpleHTTPRequestHandler):
                     said = str(json.loads(body).get("text", ""))
                 t1 = time.time()
                 sid = re.sub(r"\W", "", q.get("s", ""))[:40] or "x"
-                a = BRAIN.answer(sid, said)
+                a = BRAIN.reply(sid, said)
                 t2 = time.time()
-                a.update(heard=said, audio=VOICE.say(a["who"], a["text"]) if VOICE.state == "ready" else None, ms={"hear": int((t1 - t) * 1000), "think": int((t2 - t1) * 1000)})
-                log(f"answer in {t2 - t:.1f} s (hearing {t1 - t:.1f}, thinking {t2 - t1:.1f})")
+                a.update(heard=said, audio=a.get("audio") or (VOICE.say(a["who"], a["text"]) if VOICE.state == "ready" else None), ms={"hear": int((t1 - t) * 1000), "think": int((t2 - t1) * 1000)})
+                log(f"answer in {t2 - t:.1f} s (hearing {t1 - t:.1f}, thinking {t2 - t1:.1f}, {a['brain']}, {len(said.split())} words heard)")
                 return self.reply(200, a)
             self.reply(404, {"error": "unknown"})
         except RuntimeError as e:
