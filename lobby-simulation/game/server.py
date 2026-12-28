@@ -11,10 +11,11 @@ from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+os.environ["USE_HUB_KERNELS"] = "NO"  # no extra program code from the internet, only the models themselves
 HERE = Path(__file__).resolve().parent
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
 KEY_FILE = HERE / "api_key.txt"
-CONFIG = {"model": "claude-opus-5-6", "effort": "low", "max_turns": 14}
+CONFIG = {"model": "claude-opus-5-6", "effort": "low", "max_turns": 14, "voice_steps": 10}
 if (HERE / "settings.json").exists():
     CONFIG.update(json.loads((HERE / "settings.json").read_text(encoding="utf-8")))
 CODE = f"{secrets.randbelow(9000) + 1000}"
@@ -138,8 +139,9 @@ def clean(t):
 # ------------------------------------------------------------------ ears and voices
 class Voice:
     """Kazakh speech recognition and the two cloned voices. Both models run on this computer."""
-    REF = {"arman": ("ref/arman.wav", "Бронь жасадым, ақшасын төледім, хабарластым, бәрін дұрыс істедім. Сонда кім кінәлі? Мен бе?"),
-           "dana": ("ref/dana.wav", "Түсінемін. Қазір шаруашылық қызметіне барып, тездетуін өтінейін. Бір минут.")}
+    # ref/*.voice are finished voice profiles, made once from ref/*.wav with create_voice_clone_prompt:
+    # making them needs more graphics memory than a small card has
+    WHO = ("arman", "dana")
 
     def __init__(self):
         self.state, self.jobs, self.q = "off", {}, queue.Queue()
@@ -151,7 +153,8 @@ class Voice:
     def work(self):
         try:
             import torch  # first, so that its graphics libraries are found by the speech recognition too
-            from omnivoice import OmniVoice
+            from omnivoice import OmniVoice, VoiceClonePrompt
+            self.profiles = {w: VoiceClonePrompt.load(str(HERE / "ref" / f"{w}.voice")) for w in self.WHO}
             gpu = torch.cuda.is_available()
             log("loading the Kazakh speech models on the", "graphics card" if gpu else "processor", "- this takes a minute")
             folder = model_folder("k2-fsa/OmniVoice")
@@ -159,6 +162,12 @@ class Voice:
             # some graphics cards (GTX 16xx) cannot count in half precision, so the voice is tried out first
             for kind in ((torch.float16, torch.float32) if gpu else (torch.bfloat16,)):
                 self.tts = OmniVoice.from_pretrained(folder, device_map="cuda:0" if gpu else "cpu", dtype=kind)
+                for part in ("semantic_model", "encoder_semantic", "decoder_semantic", "acoustic_encoder"):  # only for making profiles
+                    if hasattr(self.tts.audio_tokenizer, part):
+                        delattr(self.tts.audio_tokenizer, part)
+                if gpu:
+                    torch.cuda.empty_cache()
+                self.speak("arman", "Иә.")
                 t = time.time()
                 x = self.speak("arman", "Жақсы, күтемін.")
                 if x is not None:
@@ -226,8 +235,7 @@ class Voice:
     def speak(self, who, text):
         """the line as sound at 24 kHz, or None if the model failed"""
         import numpy as np
-        ref, words = self.REF[who]
-        a = np.asarray(self.tts.generate(text=text, language="Kazakh", ref_audio=str(HERE / ref), ref_text=words, num_step=CONFIG.get("voice_steps", 16))[0], dtype="float32").reshape(-1)
+        a = np.asarray(self.tts.generate(text=text, language="Kazakh", voice_clone_prompt=self.profiles[who], num_step=CONFIG["voice_steps"])[0], dtype="float32").reshape(-1)
         if not len(a) or not np.isfinite(a).all() or np.abs(a).max() < .01:
             return None
         i = np.nonzero(np.abs(a) > .02 * np.abs(a).max())[0]
