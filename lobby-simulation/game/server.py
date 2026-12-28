@@ -15,7 +15,7 @@ os.environ["USE_HUB_KERNELS"] = "NO"  # no extra program code from the internet,
 HERE = Path(__file__).resolve().parent
 WEB = HERE / "web" if (HERE / "web").exists() else HERE.parent / "web"
 KEY_FILE = HERE / "api_key.txt"
-CONFIG = {"model": "claude-opus-5-6", "effort": "low", "max_turns": 14, "voice_steps": 10}
+CONFIG = {"model": "claude-opus-5-6", "effort": "low", "max_turns": 14, "voice_steps": 8}
 if (HERE / "settings.json").exists():
     CONFIG.update(json.loads((HERE / "settings.json").read_text(encoding="utf-8")))
 CODE_FILE = HERE / "headset_code.txt"  # stays the same, so the headset can keep the address as a bookmark
@@ -166,8 +166,8 @@ class Voice:
             log("loading the Kazakh speech models on the", "graphics card" if gpu else "processor", "- this takes a minute")
             folder = model_folder("k2-fsa/OmniVoice")
             self.open_ears(gpu)
-            # some graphics cards (GTX 16xx) cannot count in half precision, so the voice is tried out first
-            for kind in ((torch.float16, torch.float32) if gpu else (torch.bfloat16,)):
+            # float16 is more than four times slower on some cards (measured on a GTX 1650), bfloat16 is not
+            for kind in ((torch.bfloat16, torch.float32) if gpu else (torch.bfloat16,)):
                 self.tts = OmniVoice.from_pretrained(folder, device_map="cuda:0" if gpu else "cpu", dtype=kind)
                 for part in ("semantic_model", "encoder_semantic", "decoder_semantic", "acoustic_encoder"):  # only for making profiles
                     if hasattr(self.tts.audio_tokenizer, part):
@@ -180,7 +180,7 @@ class Voice:
                 if x is not None:
                     log(f"voice test: {len(x) / 24000:.1f} s of speech in {time.time() - t:.1f} s")
                     break
-                log("half precision does not work here, trying full precision")
+                log("bfloat16 does not work here, trying full precision")
                 del self.tts
                 torch.cuda.empty_cache()
             else:
@@ -213,16 +213,30 @@ class Voice:
         from faster_whisper import WhisperModel
         graphics_files()
         stt, cores = str(HERE / "models" / "stt_kk"), max(2, (os.cpu_count() or 4) - 1)
-        for dev, kind in ([("cuda", "int8_float16"), ("cuda", "int8_float32")] if gpu else []) + [("cpu", "int8")]:
+        import numpy as np
+        import soundfile as sf
+        x, sr = sf.read(str(HERE / "ref" / "dana.wav"), dtype="float32")
+        x = np.interp(np.arange(0, len(x), sr / 16000), np.arange(len(x)), x)  # a real sentence, to see which setting is quickest here
+        best = None
+        for dev, kind in ([("cuda", "int8_float32"), ("cuda", "int8_float16")] if gpu else []) + [("cpu", "int8")]:
+            if dev == "cpu" and best:
+                break
             try:
-                self.asr = WhisperModel(stt, device=dev, compute_type=kind, cpu_threads=cores)
-                self.recognise([0.0] * 16000)
+                asr = WhisperModel(stt, device=dev, compute_type=kind, cpu_threads=cores)
+                self.asr = asr
+                self.recognise(x)
                 t = time.time()
-                self.recognise([0.0] * 16000)
-                log(f"speech recognition: {'graphics card' if dev == 'cuda' else 'processor'} ({kind}), {time.time() - t:.1f} s per answer")
-                return
+                self.recognise(x)
+                t = time.time() - t
+                if best is None or t < best[0]:
+                    best = (t, dev, kind, asr)
             except Exception as e:
                 log("speech recognition,", dev, kind, "does not work:", str(e)[:140])
+            self.asr = asr = None
+        if best:
+            self.asr = best[3]
+            log(f"speech recognition: {'graphics card' if best[1] == 'cuda' else 'processor'} ({best[2]}), {best[0]:.1f} s for a sentence")
+            return
         raise RuntimeError("speech recognition does not start")
 
     def recognise(self, x):
