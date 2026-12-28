@@ -121,6 +121,10 @@ class Brain:
         except anthropic.RateLimitError:
             raise RuntimeError("Too many requests or no credit left, wait a little")
         except anthropic.APIStatusError as e:
+            why = str(getattr(e, "message", ""))
+            log("AI refused:", why[:300])
+            if "credit balance" in why:
+                raise RuntimeError("Anthropic шотында қаражат жоқ: platform.claude.com/buy_credits")
             raise RuntimeError(f"The AI service answered with error {e.status_code}")
         except anthropic.APIConnectionError:
             raise RuntimeError("No connection to the AI service")
