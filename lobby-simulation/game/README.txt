@@ -23,10 +23,11 @@ THE STORY
 
 TWO WAYS TO PLAY
 - Cards: the student picks one of three answers at each question. No internet and no AI.
-- Free talk: the student speaks, and the guest or Dana answers. Needs "2 Install AI voices.bat".
+- Free talk: the student speaks, and the guests or Dana answer. Needs "2 Install AI voices.bat".
+  All three guests come one after the other, as in the card game.
   Without a paid AI it uses recorded answers: the game understands what the student means (an apology,
   an offer, an excuse...) and picks a fitting answer. Free, and nothing leaves this computer.
-- Free talk with a real AI: the guest can answer anything. Needs the internet and an API key with credit.
+- Free talk with a real AI: the first guest can answer anything. Needs the internet and an API key with credit.
   If the AI does not answer, the game goes on with the recorded answers by itself.
   Create a key at https://platform.claude.com and enter it in the game under "AI баптаулары", on this computer.
   The key is kept in api_key.txt in this folder. Do not give that file to anyone.

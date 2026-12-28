@@ -7,8 +7,8 @@ def off_desk(A,front=1.095,skip=0.):   # hands may never pass through the counte
 def front(A): return qr(qa((0,1,0),A.yaw),np.broadcast_to([0,0,1.],(A.F,3)))
 def side(A): return qr(qa((0,1,0),A.yaw),np.broadcast_to([1.,0,0],(A.F,3)))
 def bag(A,holds,park,path,resets=()):   # a bag on wheels: stands where it was left, follows the right hand while it is held
-    t=A.t; F=A.F; A.fk(); H=A.i['R_Hand']; lf,_=A.hand_axes('R'); Hc=.92; hnd=A.P[:,H]+qr(A.W[:,H],np.broadcast_to(lf*.07,(F,3))); sp=np.r_[0,np.linalg.norm(np.diff(A.X[:,[0,2]],axis=0),axis=1)]*FPS; sp[sp>4]=0; sp=np.convolve(sp,np.ones(9)/9,'same')
-    tilt=np.arccos(np.clip(hnd[:,1]/Hc,.5,.9999))*np.clip(sp/.35,0,1); tilt=np.convolve(tilt,np.ones(9)/9,'same'); base=np.stack([hnd[:,0],0*t,hnd[:,2]],-1)-front(A)*(np.sin(tilt)*Hc+.05)[:,None]; base[:,1]=0; yq=qm(qa((0,1,0),A.yaw),qa((1,0,0),tilt))
+    t=A.t; F=A.F; A.fk(); H=A.i['R_Hand']; lf,_=A.hand_axes('R'); Hc=.92; hnd=A.P[:,H]+qr(A.W[:,H],np.broadcast_to(lf*.088+_*.018,(F,3))); sp=np.r_[0,np.linalg.norm(np.diff(A.X[:,[0,2]],axis=0),axis=1)]*FPS; sp[sp>4]=0; sp=np.convolve(sp,np.ones(9)/9,'same')
+    tilt=np.arccos(np.clip(hnd[:,1]/Hc,.5,.9999))*np.clip(sp/.35,0,1); tilt=np.convolve(tilt,np.ones(9)/9,'same'); base=np.stack([hnd[:,0],0*t,hnd[:,2]],-1)-front(A)*(np.sin(tilt)*Hc)[:,None]; base[:,1]=0; yq=qm(qa((0,1,0),A.yaw),qa((1,0,0),tilt))
     P0=np.array([park[0],0,-park[1]]); Y0=qa((0,1,0),float(park[2])).reshape(4); B=np.zeros((F,3)); Y=np.zeros((F,4)); cur=(P0,Y0); ends=[]; rs=set(int(r*FPS) for r in resets); hf=[(int(a*FPS),int(b*FPS)) for a,b in holds]; f=0
     while f<F:
         if f in rs: cur=(P0,Y0)

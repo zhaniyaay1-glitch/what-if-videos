@@ -435,6 +435,11 @@ class Site(SimpleHTTPRequestHandler):
                 else:
                     said = str(json.loads(body).get("text", ""))
                 t1 = time.time()
+                if q.get("q") in ("4", "5", "6", "7"):  # the second and the third guest: which way did the student take?
+                    from ready_talk import choose
+                    way = choose(int(q["q"]), said)
+                    log(f"question {q['q']}: {way} ({t1 - t:.1f} s, {len(said.split())} words heard)")
+                    return self.reply(200, {"heard": said, "choice": way})
                 sid = re.sub(r"\W", "", q.get("s", ""))[:40] or "x"
                 a = BRAIN.reply(sid, said)
                 t2 = time.time()

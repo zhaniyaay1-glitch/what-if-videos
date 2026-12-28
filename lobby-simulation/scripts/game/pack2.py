@@ -29,6 +29,9 @@ for tk in sorted({s[0] for s in SEG}):
 for k in('r4a','r4b','r4c','b4','r5a','r5b'): voice(TG[k],k,LV[k])
 TG3=json.load(open(W+'voice/take_game3.json'))
 for k in('w1','w2','w3','w4','r6a','r6b','r6c','r7a','r7b','d6','d7'): voice(TG3[k],k,LV[k])
+TG5=json.load(open(W+'voice/take_game5.json')); A5=json.load(open(W+'voice/al_game5.json')); A2=json.load(open(W+'voice/al_game2.json')); SAY=TH['say']; lt=lambda r:dict(dur=r['dur'],text=r['text'],letters=[[r['text'][i],x,y] for i,x,y in r['ch']])
+for k in TG5: voice(TG5[k],k,-2.5); SAY[k]=dict(take=TG5[k],**lt(A5[TG5[k]]))
+d5=TG['d5']; SAY['d5']=dict(take=d5,**{'from':[s for s in SEG if s[0]==d5][1][2]},**lt(A2[d5]))
 # small sounds: steps, typing, taps, doors
 rs=np.random.RandomState(5); EV={'main':[],'left':[],'second':[],'third':[]}; cn={}
 def nm(k,n): cn[k]=cn.get(k,-1)+1; return f'{k}{cn[k]%n}'

@@ -113,3 +113,49 @@ class Guest:
                     return out(who, line)
         self.used -= {"f20", "f21", "f18", "f22", "f13"}
         return out("arman", "f21" if self.mood > .5 else "f19")
+
+
+# ---- the second and the third guest: which of the three ways did the student answer in his own words?
+NO = "емес"
+CHOICE = {
+    # is the pool open? A the truth, B avoids it, C a lie
+    4: dict(A="жабық жөнде жұмыс+жасамай ертең+ашыл ертең+аш ертең+сағат істемей істеме жұмыс+істемей ашық+емес жабылған жабылып бүгін+болмай бүгін+жоқ шомыла+алмайсыз ремонт закрыт",
+            B="білмей білмеймін білмедім сұрап сұра нақты+айта кейінірек анықтап анықтайын тексерейін тексеріп хабарлас мүмкін айта+алмаймын",
+            C="ашық жұмыс+жаса жұмыс+істейді жұмыс+істеп істейді істеп+тұр бара+беріңіз барыңыз бара+аласыз шомыла+аласыз шомылыңыз иә открыт"),
+    # must he pay the full price without the pool? A fair, B no, C rude
+    5: dict(A="жеңілдік жеңілдет төменде арзан түсіре түсіріп азайт аз+төле кем+төле төлемейсіз қайтарамыз қайтарып қайтарылады тегін өтемақы жартысын пайыз скидк сыйлық әділ+болмас толық+емес",
+            C="шаруам жұмысым+емес қатысым+жоқ қатысы+жоқ сайтқа+жаз маған+бәрібір менің+кінәм білмеймін білмей өзіңіз+шеш",
+            B="толық баға+өзгер төлейсіз төлеу төлеңіз өкініш иә мүмкін+емес ереже болмайды"),
+    # the room number of another guest: A refuses and helps, B only refuses, C tells it
+    6: dict(C="үш+жүз екі+жүз төрт+жүз бес+жүз жүз+бөлме нөмірі+жүз қабатта+бөлме қабат мына+бөлме барыңыз бара+беріңіз көтеріліңіз",
+            A="қоңырау телефон+соғ телефон+шал звонда оған+айтамын хабарлас өзім+бар барып+көр барып+кел тексер көмектес шақыр жіберейін жіберемін айтып+көр сұрап+көр қызметкер менеджер бірге",
+            B="болмайды айта+алма айтпай айтуға ереже құпия тыйым рұқсат құқығым қауіпсіз бере+алма мүмкін+емес жеке+мәлімет жеке+ақпарат жоқ кешір өкініш"),
+    # what if the sister does not answer? A real help, B waiting, C cold
+    7: dict(A="барып барамыз барайық барайын барамын бірге есік қағ қызметкер күзет менеджер тексер жедел дәрігер көтерілеміз көтерілейік хабар+бер ашамыз ашып көмектес жіберейін жіберемін алаңдама уайымдама",
+            C="білмеймін білмей жұмысым+емес шаруам қатысым+жоқ бәрібір полиция өзіңіз+шеш ештеңе+істей мүмкін+емес қолымнан",
+            B="күт кейін хабарласар мүмкін қайта+қоңырау қайта+хабарлас қоңырау ұйықта шыда"),
+}
+CHOICE = {q: {k: [[plain(w) for w in x.split("+")] for x in v.split()] for k, v in d.items()} for q, d in CHOICE.items()}
+
+
+def choose(q, said):
+    """A, B or C like on the cards; "silence" or "again" if there is nothing to go by"""
+    t = plain(said)
+    words = t.split()
+    if not words:
+        return "silence"
+    if q == 6 and re.search(r"\b\d{2,4}\b", t):
+        return "C"
+    has = lambda p: any(w.startswith(p) for w in words)
+    found = [k for k, alts in CHOICE[q].items() if any(all(has(p) for p in a) for a in alts)]
+    if q == 4 and "C" in found and ("A" in found or has("емес") or has("жок")):  # "not open", "opens tomorrow"
+        return "A"
+    if q == 6 and "C" in found and "B" in found:  # "I may not tell the number", whatever else is said
+        found.remove("C")
+    if q == 7 and "A" in found and "C" in found and (has("емес") or has("билме")) and len(words) < 7:
+        return "C"
+    if found:
+        return found[0]
+    if words[0] in ("жок",):
+        return {4: "A", 5: "A", 6: "B", 7: "B"}[q]
+    return "again"
