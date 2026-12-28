@@ -218,11 +218,11 @@ for i,c in enumerate(['ebony','off','plastic','off','ebony','plastic']): box('fo
 put(ABO+'B07HKGHTGF.glb',1.75,-1.27,z=.90); glow(1.75,-1.27,1.185,1.405,.158,.153,8); box('key',.35,.75,-1.40,-1.16,.90,.99,'walnutx',.004)
 prn=put(OBJ+'d55f6fca7c3d45c883bbff770672970d.glb',2.72,-1.12,math.pi,h=1.12); desat(prn,.0)
 # right wall with staff door, ends before the hall so the hall is symmetrical
-box('w',3.2,3.34,-1.66,-1.0,0,H,'plaster');box('w',3.2,3.34,.05,1.45,0,H,'plaster');box('w',3.2,3.34,-1.0,.05,2.15,H,'plaster');box('w',3.2,7.15,1.33,1.45,0,H,'plaster'); box('sk',3.34,7,1.45,1.468,0,.12,'ebony',.003); box('sk',3.182,3.2,.11,1.468,0,.12,'ebony',.003)
-for a in [(-1.06,-1.0,0,2.21),(.05,.11,0,2.21),(-1.06,.11,2.15,2.21)]: box('dj',3.17,3.37,*a,'ebony',.003)
+box('w',3.2,3.34,-1.66,-1.0,0,H,'plaster');box('w',3.2,3.34,.05,1.33,0,H,'plaster');box('w',3.2,3.34,-1.0,.05,2.15,H,'plaster');box('w',3.2,7.15,1.33,1.45,0,H,'plaster'); box('sk',3.34,7,1.45,1.468,0,.12,'ebony',.003); box('sk',3.182,3.2,.11,1.468,0,.12,'ebony',.003)
+for a in [(-1.06,-1.0,0,2.15),(.05,.11,0,2.15),(-1.06,.11,2.15,2.21)]: box('dj',3.17,3.37,*a,'ebony',.003)
 box('w',5.0,5.12,-2.2,1.4,0,H,'plaster');box('w',3.34,5.1,-2.2,-2.08,0,H,'plaster'); put(ABO+'B073P6QSST.glb',4.985,-.47,-math.pi/2,z=1.4,w=.6) if os.path.exists(ABO+'B073P6QSST.glb') else None
-box('pl',3.188,3.2,.22,.56,1.50,1.60,'gold',.002); rot_text('ҚЫЗМЕТКЕРЛЕРГЕ',3.187,.39,1.55,.030,'blackm',-math.pi/2,.0005)
-put(ABO+'B075HRFFTG.glb',3.175,.80,-math.pi/2,z=1.25,w=.95)
+box('pl',3.188,3.2,.17,.49,1.50,1.60,'gold',.002); rot_text('ҚЫЗМЕТКЕРЛЕРГЕ',3.187,.33,1.55,.028,'blackm',-math.pi/2,.0005)
+put(ABO+'B075HRFFTG.glb',3.175,.93,-math.pi/2,z=1.25,w=.74)
 both(lambda: put(ABO+'B075HWHVN6.glb',-6.965,6.7,math.pi/2,z=1.2,w=1.35))
 # ---------- reception desk: high counter in the middle, two equal lower wings
 def fluted(x0,x1,y,z0,z1):
@@ -238,8 +238,8 @@ box('wtc',-.70,.70,.44,.80,.885,.92,'walnutx',.004); box('wtl',-2.0,-.70,.40,.90
 box('modp',-.70,.72,.77,.80,0,.886,'walnut'); box('ped',-1.40,-.95,.48,.86,.04,.86,'ebony',.004); box('ped2',.22,.68,.48,.78,.04,.86,'ebony',.004)
 for k in range(3): 
     for x0,x1 in((-1.39,-.96),(.23,.67)): box('dr',x0,x1,.462,.482,.06+k*.267,.06+k*.267+.258,'walnutx',.003); box('dh',(x0+x1)/2-.07,(x0+x1)/2+.07,.448,.462,.06+k*.267+.20,.06+k*.267+.21,'gold')
-def monitor(x,y,rz,scr,w=.56):
-    o=put(OBJ+'5e384da966574a9a9a337d413dd37b9a.glb',x,y,rz,z=.92,w=w,name='mon'); desat(o,0,.8)
+def monitor(x,y,rz,scr,w=.56,z0=.9202):
+    o=put(OBJ+'5e384da966574a9a9a337d413dd37b9a.glb',x,y,rz,z=z0,w=w,name='mon'); desat(o,0,.8)
     L,mn,mx=asset(OBJ+'5e384da966574a9a9a337d413dd37b9a.glb'); s=w/(mx[0]-mn[0]); from mathutils.bvhtree import BVHTree
     cx,cy=(mn[0]+mx[0])/2,(mn[1]+mx[1])/2; ts=[]; 
     for me in L: ts.append(BVHTree.FromPolygons([v.co for v in me.vertices],[tuple(p.vertices) for p in me.polygons]))
@@ -251,9 +251,9 @@ def monitor(x,y,rz,scr,w=.56):
     while hit(0,zt+4) is not None and abs(hit(0,zt+4)-y0)<3: zt+=4
     while hit(0,zb-4) is not None and abs(hit(0,zb-4)-y0)<3: zb-=4
     print('screen',round(hw*2*s,3),round((zt-zb)*s,3),flush=True)
-    T=Matrix.Translation((x,y,.92))@Matrix.Rotation(rz,4,'Z'); q=lambda u,v:T@Vector((u*s,(y0-cy)*s-.0015,(v-mn[2])*s)); m_=2
+    T=Matrix.Translation((x,y,z0))@Matrix.Rotation(rz,4,'Z'); q=lambda u,v:T@Vector((u*s,(y0-cy)*s-.0015,(v-mn[2])*s)); m_=2
     quad('ms',[q(-hw+m_,zb+m_),q(hw-m_,zb+m_),q(hw-m_,zt-m_),q(-hw+m_,zt-m_)],scr)
-monitor(-1.00,.63,math.radians(57),'scA'); monitor(1.12,1.10,math.radians(-19),'scB',.52)
+monitor(-1.00,.63,math.radians(57),'scA'); monitor(1.12,1.10,math.radians(-19),'scB',.52,.9255)
 KB=OBJ+'04496fdafe5b4d1aaf60e2edf26f85ce.glb'; MS=OBJ+'b782768a5ec1453fb2587bd9d82aaf7e.glb'; TEL=OBJ+'6510ae6088d346649a27582764077d20.glb'
 def kb(x,y,rz,z): desat(put(KB,x,y,rz+math.pi/2,z=z,d=.44),0,1)
 kb(-.62,.56,math.radians(33),.921); kb(.98,.955,math.radians(-8),.926)
@@ -292,7 +292,7 @@ S.render.engine='CYCLES'; cy=S.cycles; cy.device='CPU'; cy.use_denoising=True; c
 S.render.image_settings.file_format='OPEN_EXR'; S.render.image_settings.color_depth='16'
 args=sys.argv[1:]; mode=args[0] if args else 'none'
 def render(path,wd,h,spp,loc=(0,0,1.6)): cam.location=loc; S.render.resolution_x=wd; S.render.resolution_y=h; cy.samples=spp; S.render.filepath=path; bpy.ops.render.render(write_still=True)
-if mode=='prev': render(D+'prev2.exr',1280,640,int(args[1]))
+if mode=='prev': render(D+'prev2.exr',1920,960,int(args[1]))
 if mode=='views':
     c.type='PERSP'; c.lens_unit='FOV'; cy.samples=int(args[1]); S.render.resolution_x=1000; S.render.resolution_y=700
     V=dict(front=(0,-8,84),left=(62,-14,80),leftback=(122,-10,75),back=(180,-5,88),right=(-60,-14,80),rightback=(-98,-6,75),down=(0,-58,90),mon=(55,-30,55))
@@ -313,3 +313,20 @@ if mode=='save':
         i.filepath=p; i.reload(); i.colorspace_settings.name=cs; i.pack()
     c.type='PERSP'; c.lens_unit='FOV'; c.angle=math.radians(84); cam.rotation_euler=(math.radians(82),0,0)
     bpy.ops.wm.save_as_mainfile(filepath=args[1],compress=True); print('saved',len(bpy.data.objects),os.path.getsize(args[1])//10**6,'MB')
+
+if mode=='check':
+    # monitors must be clear of every counter part; mirrored items must match about x=0
+    from mathutils.bvhtree import BVHTree
+    dg=bpy.context.evaluated_depsgraph_get()
+    def bv(o): me=o.data; return BVHTree.FromPolygons([o.matrix_world@v.co for v in me.vertices],[tuple(p.vertices) for p in me.polygons])
+    mons=[o for o in COL.objects if o.name.startswith('mon')]; cnt=[o for o in COL.objects if o.type=='MESH' and o.name.split('.')[0] in('ledge','riser','wt','chk','chk2','fs','fb','ledl','ledw')]
+    bad=0
+    for a in mons:
+        A=bv(a)
+        for b in cnt:
+            n=len(A.overlap(bv(b)))
+            if n: bad+=1; print('HIT',a.name,b.name,n)
+    print('monitor parts',len(mons),'counter parts',len(cnt),'collisions',bad)
+    for nm in('col','plinth','scb','po','rope'):
+        P=sorted((round((o.matrix_world@(sum((Vector(c) for c in o.bound_box),Vector())/8)).x,3),round((o.matrix_world@(sum((Vector(c) for c in o.bound_box),Vector())/8)).y,3)) for o in COL.objects if o.name.split('.')[0]==nm)
+        Q=sorted((round(-x,3),y) for x,y in P); print(nm,len(P),'mirror ok' if all(min(abs(x-a)+abs(y-b) for a,b in Q)<.004 for x,y in P) else 'NOT MIRRORED')
