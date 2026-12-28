@@ -343,3 +343,17 @@ if mode=='probe':
     for n,l in dict(arman=(0,1.28,1.5),dana=(.95,.62,1.5),queue=(.92,2.85,1.5),wait=(-.75,2.7,1.5),lounge=(-3.1,-1.6,1.2),door=(2.6,-.45,1.5)).items(): render(D+f'pr_{n}.exr',256,128,int(args[1]),l)
 
 if mode=='final': cy.adaptive_threshold=.012; S.render.threads_mode='FIXED'; S.render.threads=3; render(D+'final.exr',3840,1920,int(args[1]))
+EXTRA=[(.40,.04,1.62),(-.40,.04,1.62),(0,.34,1.86),(0,-.22,1.22)]
+if mode=='extra':
+    cy.adaptive_threshold=.02; S.render.threads_mode='FIXED'; S.render.threads=4
+    for i,l in enumerate(EXTRA): render(D+f'extra{i}.exr',1920,960,int(args[1]),l)
+if mode=='extradepth':
+    cy.use_denoising=False; cy.use_adaptive_sampling=False; cy.max_bounces=0; cy.transparent_max_bounces=16; cy.pixel_filter_type='BOX'; cy.filter_width=.01; vl=S.view_layers[0]; vl.use_pass_position=True; vl.use_pass_normal=False
+    try: S.render.image_settings.media_type='MULTI_LAYER_IMAGE'
+    except Exception as e: print(e)
+    S.render.image_settings.file_format='OPEN_EXR_MULTILAYER'; S.render.image_settings.color_depth='32'
+    for i,l in enumerate(EXTRA): render(D+f'extrad{i}.exr',1920,960,1,l)
+
+if mode=='front':  # the part of the room in front of the desk, twice as sharp: 7680 wide for the full circle
+    cy.adaptive_threshold=.014; S.render.threads_mode='FIXED'; S.render.threads=4; r=S.render; r.use_border=True; r.use_crop_to_border=True
+    r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=.5-72/360,.5+72/360,.5-54/180,.5+30/180; render(D+'front.exr',7680,3840,int(args[1]))

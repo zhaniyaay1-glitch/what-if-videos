@@ -30,7 +30,7 @@ if 'tex' in what:
     def f(a): n,x,s=a; im=Image.open(W+f'rend/chars/{CH[n]}/{x}.png'); im=im.resize((s,s),Image.LANCZOS) if im.width>s else im; im.save(O+f'{n}_{x}.webp',quality=88 if 'normal' not in x else 90,method=5)
     L=[]
     for n in CH:
-        b=n in('arman','dana'); L+=[(n,'head_color',2048 if b else 1024),(n,'head_normal',1024 if b else 512),(n,'body_color',1024),(n,'body_normal',1024 if b else 512),(n,'opacity_color',1024 if b else 512)]
+        b=n in('arman','dana'); L+=[(n,'head_color',2048),(n,'head_normal',2048 if b else 1024),(n,'body_color',2048),(n,'body_normal',2048 if b else 1024),(n,'opacity_color',1024)]
     list(ThreadPoolExecutor(2).map(f,L))
 if 'misc' in what:
     shutil.copy(W+'game/r_v.f32',O+'room_v.f32'); shutil.copy(W+'game/r_i.u32',O+'room_i.u32')
