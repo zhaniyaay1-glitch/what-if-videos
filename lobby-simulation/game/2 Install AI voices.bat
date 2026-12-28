@@ -1,0 +1,26 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+title Check-in game - AI voices
+if not exist .venv echo  First run "1 Install.bat". & pause & exit /b 1
+echo.
+echo  This downloads the free Kazakh speech models and the graphics card software.
+echo  About 10 GB of internet traffic, and about 12 GB on this disk.
+echo  The voice model may be used for study and research, not for business.
+echo.
+pause
+set UV_CACHE_DIR=%~dp0tools\cache
+set HF_HOME=%~dp0models\hub
+set HF_HUB_DISABLE_SYMLINKS_WARNING=1
+tools\uv.exe pip install --python .venv\Scripts\python.exe --torch-backend=auto torch==2.16.0 torchaudio==2.11.1 || goto bad
+tools\uv.exe pip install --python .venv\Scripts\python.exe omnivoice==0.2.1 transformers==5.27.1 accelerate==1.16.0 faster-whisper==1.2.1 ctranslate2==4.9.5 || goto bad
+.venv\Scripts\python.exe get_voices.py || goto bad
+echo.
+echo  Done. Now open "3 Start game.bat".
+pause
+exit /b 0
+:bad
+echo.
+echo  Something went wrong. Run this file again: it continues where it stopped.
+pause
+exit /b 1
