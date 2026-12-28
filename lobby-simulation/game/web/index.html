@@ -14,6 +14,7 @@ button{font:inherit;font-weight:600;padding:14px 22px;border:0;border-radius:10p
 <div id="m"><div id="b"><h1>Тіркеудің кешігуі</h1><p id="t">Сіз қонақүйдің қабылдау бөлімінде жұмыс істейсіз. Қонақ сұрақ қойғанда, жауап карточкасын қолыңызбен таңдаңыз.</p>
 <label id="l">Қатысушы коды<input id="code" autocomplete="off" maxlength="24"></label>
 <fieldset id="mode"><legend>Ойын түрі</legend><label><input type="radio" name="mode" value="cards" checked> Карточкамен жауап беру</label><label id="fl"><input type="radio" name="mode" value="free" disabled> Еркін сөйлесу (AI)</label></fieldset>
+<fieldset><legend>Сіздің қолыңыз (VR)</legend><label><input type="radio" name="look" value="m" checked> Ер адам</label><label><input type="radio" name="look" value="f"> Әйел адам</label></fieldset>
 <button id="vr" disabled>VR-да бастау</button><button id="pc" class="s" disabled>Экранда бастау</button><button id="csv" class="s" hidden>Нәтижені жүктеу (CSV)</button><p id="s">Жүктелуде…</p><details id="setup" hidden><summary>AI баптаулары</summary><p id="ai"></p><form id="kf"><label>API кілті<input id="key" type="password" autocomplete="off" placeholder="sk-ant-…"></label><button class="s">Сақтау</button></form></details></div></div>
 <form id="say" hidden><input id="sayt" aria-label="Жауабыңыз" placeholder="Жауабыңызды жазыңыз" autocomplete="off"><button>Айту</button></form>
 <script type="module" src="main.js"></script></body></html>

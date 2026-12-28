@@ -13,6 +13,12 @@ IN THE VR HEADSET (Meta Quest 3)
 - If the page does not open, run "4 Allow VR headset.bat" once and choose Yes.
 - Touch a card with your finger, or pinch at it from a distance. Controllers work too.
 
+THE STORY
+- Guest 1, Arman: his room is not ready. Three answers. If he stays angry, he leaves the hotel;
+  otherwise he takes his suitcase and waits in the lounge.
+- Guest 2, Erlan: he chose the hotel for its pool, and today the pool is closed. Dana tells the student.
+  Two answers. An honest and fair student keeps him; a lie makes him leave at once.
+
 TWO WAYS TO PLAY
 - Cards: the student picks one of three answers at each question. No internet and no AI.
 - Free talk (AI): the student speaks, and the guest or Dana answers. Needs the internet and an API key.
