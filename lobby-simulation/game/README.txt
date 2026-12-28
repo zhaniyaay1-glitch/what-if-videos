@@ -10,7 +10,7 @@ IN THE VR HEADSET (Meta Quest 3)
 - The headset and this computer must be on the same Wi-Fi.
 - The black window shows an address like https://192.168.1.20:8443/?k=1234 . Type it into the headset's browser.
 - The browser warns about the certificate, because your computer made it itself. Choose Advanced, then Proceed.
-- If Windows asks about the firewall, allow private networks.
+- If the page does not open, run "4 Allow VR headset.bat" once and choose Yes.
 - Touch a card with your finger, or pinch at it from a distance. Controllers work too.
 
 TWO WAYS TO PLAY

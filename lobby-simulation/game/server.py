@@ -18,7 +18,10 @@ KEY_FILE = HERE / "api_key.txt"
 CONFIG = {"model": "claude-opus-5-6", "effort": "low", "max_turns": 14, "voice_steps": 10}
 if (HERE / "settings.json").exists():
     CONFIG.update(json.loads((HERE / "settings.json").read_text(encoding="utf-8")))
-CODE = f"{secrets.randbelow(9000) + 1000}"
+CODE_FILE = HERE / "headset_code.txt"  # stays the same, so the headset can keep the address as a bookmark
+if not CODE_FILE.exists():
+    CODE_FILE.write_text(str(secrets.randbelow(900000) + 100000), encoding="utf-8")
+CODE = CODE_FILE.read_text(encoding="utf-8").strip()
 
 SCENE = """You write the lines of two characters in a training simulation for hotel receptionists. A student plays the receptionist and speaks aloud; you answer as the characters. Everything the characters say is in natural spoken Kazakh.
 
@@ -438,7 +441,7 @@ def main():
             vr = ThreadingHTTPServer(("0.0.0.0", o.tls_port), Site)
             vr.socket = ctx.wrap_socket(vr.socket, server_side=True, do_handshake_on_connect=False)
             threading.Thread(target=vr.serve_forever, daemon=True).start()
-            print(f"  In the VR headset: https://{ip}:{o.tls_port}/?k={CODE}\n  The headset warns about the certificate once: choose Advanced, then Proceed.")
+            print(f"  In the VR headset: https://{ip}:{o.tls_port}/?k={CODE}\n  The headset warns about the certificate once: choose Advanced, then Proceed.\n  If the page does not open there, run \"4 Allow VR headset.bat\" once.")
         except ImportError:
             print("  The headset address needs the package 'cryptography'.")
     print("  Close this window to stop the game.\n", flush=True)
