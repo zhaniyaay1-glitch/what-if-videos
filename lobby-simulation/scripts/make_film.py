@@ -3,9 +3,13 @@
 # 2. joins the pieces with the sound into one 360 video file
 import bpy, os, sys, json, threading, time, struct, secrets, subprocess, http.server, urllib.parse, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "out")
+CFG = {}
+if os.path.exists(os.path.join(HERE, "test.json")):  # a short trial run instead of the whole film
+    with open(os.path.join(HERE, "test.json"), encoding="utf-8") as _f:
+        CFG = json.load(_f)
+OUT = os.path.join(HERE, CFG.get("out", "out"))
 os.makedirs(OUT, exist_ok=True)
-FINAL = os.environ.get("FILM", os.path.join(os.path.dirname(HERE), "Check-in_360_KZ.mp4"))
+FINAL = os.environ.get("FILM") or os.path.join(os.path.dirname(HERE), CFG.get("film", "Check-in_360_KZ.mp4"))
 TOKEN = secrets.token_hex(8)
 done = threading.Event()
 state = {"frames": 0}
@@ -70,7 +74,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 def render():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = "http://127.0.0.1:%d/rend/act.html?kit&movie&t=%s%s" % (srv.server_address[1], TOKEN, os.environ.get("FILM_ARGS", ""))
+    url = "http://127.0.0.1:%d/rend/act.html?kit&movie&t=%s%s" % (srv.server_address[1], TOKEN, os.environ.get("FILM_ARGS") or CFG.get("args", ""))
     log("address ready")
     if os.environ.get("FILM_BROWSER"):
         cmd = os.environ["FILM_BROWSER"].split("|") + [url]
@@ -97,7 +101,7 @@ def join(total):
         m = st.new_movie(s, os.path.join(OUT, s), 1, at)
         at += m.frame_final_duration
         w, h = m.elements[0].orig_width, m.elements[0].orig_height
-    st.new_sound("sound", os.path.join(HERE, "mix.wav"), 2, 1)
+    st.new_sound("sound", os.path.join(HERE, "mix.flac"), 2, 1)
     S.frame_start, S.frame_end = 1, at - 1
     log("pieces", len(segs), "frames", at - 1, "expected", total, "size", w, h)
     S.view_settings.view_transform, S.view_settings.look = "Standard", "None"
