@@ -362,6 +362,10 @@ class Site(SimpleHTTPRequestHandler):
                 KEY_FILE.write_text(key, encoding="utf-8")
                 BRAIN.client = None
                 return self.reply(200, {"ai": BRAIN.ready()})
+            if p == "/api/note":  # speed and picture size of the headset, for finding problems
+                j = json.loads(body)
+                log("headset:", ", ".join(f"{k} {str(j[k])[:60]}" for k in ("fps", "slowest", "size", "edges", "sharp", "drawn", "device") if k in j))
+                return self.reply(200, {})
             if p == "/api/talk":
                 if not BRAIN.ready():
                     return self.reply(503, {"error": "The AI is not set up"})
