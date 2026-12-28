@@ -42,7 +42,7 @@ Without the real AI simple rules give the mark. It is a help for learning, not a
 
 WITHOUT A COMPUTER
 The same game is a web page: https://zhaniyaay1-glitch.github.io/what-if-videos/
-After the first visit it also opens without Wi-Fi. For the free talk choose it once while there is Wi-Fi.
+It needs Wi-Fi. The first free talk downloads the speech model (60 MB); later the browser keeps it.
 
 RESULTS
 After a game, "Нәтижені жүктеу (CSV)" saves every choice, answer time, ending and the feedback.
