@@ -43,4 +43,4 @@ def queue():
         a=Actor(n,c,30); a.place(x,y,(.1,1.)); m=clip(al)[0]['n']; a.play(0,al,f=5,loop=(5,m-5)); m=clip(cl)[0]['n']; a.play(15,cl,f=5,loop=(5,m-5),fade=1.); ah=pt(0,1.3,1.62); tg=np.repeat(ah[None],a.F,0)
         for k in((7,pt(1.6,1.,1.)),(10,ah),(17+(n=='q2'),pt(-2.5,4,1.4)),(21,ah)): w=sm5((a.t-k[0])/.7)[:,None]; tg=tg*(1-w)+np.asarray(k[1])*w
         a.aim(tg,np.ones(a.F),leak=.25,cl=1.2); a.face([(0,dict(MouthPress=.1))]); a.blink(12 if n=='q1' else 13); a.save(OUT+n+'_loops.act'); SEGS[n+'_idle']=[0,a.F]
-arman(); dana(); queue(); json.dump(SEGS,open(OUT+'segs.json','w')); print(SEGS)
+if __name__=='__main__': arman(); dana(); queue(); json.dump(SEGS,open(OUT+'segs.json','w')); print(SEGS)
