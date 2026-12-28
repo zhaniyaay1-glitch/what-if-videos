@@ -5,3 +5,5 @@ cert_key.pem
 tools/
 models/
 __pycache__/
+game.log
+torchinductor_*/

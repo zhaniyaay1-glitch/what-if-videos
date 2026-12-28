@@ -45,7 +45,30 @@ OPENING = "The talk so far. Дана: «Арман мырза, кешіріңі�
 
 
 def log(*a):
-    print(time.strftime("%H:%M:%S"), *a, flush=True)
+    line = " ".join([time.strftime("%H:%M:%S"), *map(str, a)])
+    print(line, flush=True)
+    try:
+        with open(HERE / "game.log", "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def model_folder(name):
+    """where the downloaded model lies; only plain data files were taken, so the loader gets the folder itself"""
+    from huggingface_hub import snapshot_download
+    from get_voices import SAFE
+    return snapshot_download(name, allow_patterns=SAFE, local_files_only=True)
+
+
+def graphics_files():
+    """tells Windows where the graphics files for the speech recognition are"""
+    if os.name == "nt":
+        import site
+        for root in site.getsitepackages():
+            for d in Path(root).glob("nvidia/*/bin"):
+                os.add_dll_directory(str(d))
+                os.environ["PATH"] = str(d) + os.pathsep + os.environ["PATH"]
 
 
 # ------------------------------------------------------------------ the characters' minds
@@ -128,20 +151,14 @@ class Voice:
     def work(self):
         try:
             import torch  # first, so that its graphics libraries are found by the speech recognition too
-            from faster_whisper import WhisperModel
             from omnivoice import OmniVoice
             gpu = torch.cuda.is_available()
             log("loading the Kazakh speech models on the", "graphics card" if gpu else "processor", "- this takes a minute")
-            stt = str(HERE / "models" / "stt_kk")
-            try:
-                self.asr = WhisperModel(stt, device="cuda" if gpu else "cpu", compute_type="int8_float16" if gpu else "int8", cpu_threads=max(2, (os.cpu_count() or 4) - 2))
-                self.recognise([0.0] * 16000)
-            except Exception as e:
-                log("speech recognition moves to the processor:", str(e)[:120])
-                self.asr = WhisperModel(stt, device="cpu", compute_type="int8", cpu_threads=max(2, (os.cpu_count() or 4) - 2))
+            folder = model_folder("k2-fsa/OmniVoice")
+            self.open_ears(gpu)
             # some graphics cards (GTX 16xx) cannot count in half precision, so the voice is tried out first
             for kind in ((torch.float16, torch.float32) if gpu else (torch.bfloat16,)):
-                self.tts = OmniVoice.from_pretrained("k2-fsa/OmniVoice", device_map="cuda:0" if gpu else "cpu", dtype=kind)
+                self.tts = OmniVoice.from_pretrained(folder, device_map="cuda:0" if gpu else "cpu", dtype=kind)
                 t = time.time()
                 x = self.speak("arman", "Жақсы, күтемін.")
                 if x is not None:
@@ -175,6 +192,22 @@ class Voice:
         if "err" in box:
             raise box["err"]
         return box.get("out")
+
+    def open_ears(self, gpu):
+        from faster_whisper import WhisperModel
+        graphics_files()
+        stt, cores = str(HERE / "models" / "stt_kk"), max(2, (os.cpu_count() or 4) - 1)
+        for dev, kind in ([("cuda", "int8_float16"), ("cuda", "int8_float32")] if gpu else []) + [("cpu", "int8")]:
+            try:
+                self.asr = WhisperModel(stt, device=dev, compute_type=kind, cpu_threads=cores)
+                self.recognise([0.0] * 16000)
+                t = time.time()
+                self.recognise([0.0] * 16000)
+                log(f"speech recognition: {'graphics card' if dev == 'cuda' else 'processor'} ({kind}), {time.time() - t:.1f} s per answer")
+                return
+            except Exception as e:
+                log("speech recognition,", dev, kind, "does not work:", str(e)[:140])
+        raise RuntimeError("speech recognition does not start")
 
     def recognise(self, x):
         import numpy as np
@@ -379,6 +412,7 @@ def main():
     a.add_argument("--port", type=int, default=8080)
     a.add_argument("--tls-port", type=int, default=8443)
     a.add_argument("--no-headset", action="store_true", help="do not open the address for the VR headset")
+    a.add_argument("--open", action="store_true", help="open the game in the browser")
     o = a.parse_args()
     if not o.cards:
         VOICE.start()
@@ -398,6 +432,9 @@ def main():
         except ImportError:
             print("  The headset address needs the package 'cryptography'.")
     print("  Close this window to stop the game.\n", flush=True)
+    if o.open:  # only now, when the page can really be reached
+        import webbrowser
+        threading.Timer(.5, webbrowser.open, [f"http://localhost:{o.port}"]).start()
     try:
         pc.serve_forever()
     except KeyboardInterrupt:

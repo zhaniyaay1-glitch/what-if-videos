@@ -30,7 +30,7 @@ set TRY=0
 :step2
 set /a TRY+=1
 echo  Step 2 of 3: speech programs, try %TRY% of 15
-tools\uv.exe pip install --python .venv\Scripts\python.exe omnivoice==0.2.1 transformers==5.27.1 accelerate==1.16.0 faster-whisper==1.2.1 ctranslate2==4.9.5 && goto step2done
+tools\uv.exe pip install --python .venv\Scripts\python.exe omnivoice==0.2.1 transformers==5.27.1 accelerate==1.16.0 faster-whisper==1.2.1 ctranslate2==4.9.5 nvidia-cublas-cu12==12.9.2.10 && goto step2done
 if %TRY% GEQ 15 goto bad
 timeout /t 5 /nobreak >nul
 goto step2

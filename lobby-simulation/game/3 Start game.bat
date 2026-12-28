@@ -8,6 +8,5 @@ set HF_HUB_OFFLINE=1
 set PYTHONUTF8=1
 set MODE=--cards
 if exist models\stt_kk\tokenizer.json set MODE=
-start "" /b cmd /c "timeout /t 3 >nul & start http://localhost:8080"
-.venv\Scripts\python.exe server.py %MODE%
+.venv\Scripts\python.exe server.py --open %MODE%
 pause
