@@ -11,7 +11,7 @@ export async function loadRoom(cfg){const b=await gz('data/room.bin.gz'),d=new D
       for(let y=0;y<hh;y++)for(let x=0;x<w;x++){let a=0,b=65535;for(let k=-r;k<=r;k++){const q=Math.min(hh-1,Math.max(0,y+k))*w+x;if(tb[q]<b)b=tb[q];if(k>=-1&&k<=1&&ta[q]>a)a=ta[q];}tc[y*w+x]=a;td[y*w+x]=b;}
       for(let y=0;y<hh;y++){const y0=Math.max(0,y-1)*w,y1=y*w,y2=Math.min(hh-1,y+1)*w;for(let x=0;x<w;x++){const l=(x+w-1)%w,k=(x+1)%w,q=at(x,y)*2;o[q]=HF[tc[y1+x]];o[q+1]=HF[((td[y0+l]+td[y0+x]+td[y0+k]+td[y1+l]+td[y1+x]*2+td[y1+k]+td[y2+l]+td[y2+x]+td[y2+k])/10)|0];}}}
     const t=new THREE.DataTexture(o,W,H,THREE.RGFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};
-  const n=cfg.extra?cfg.extra.length:0;const bk=cfg.back;const [P0,D0,P1,D1,P2,P3,D3]=await Promise.all([pic(cfg.plate),dep('data/depth0.gz',1920,960,1,1,3),n?pic('data/extra.webp'):null,n?dep('data/extra_d.gz',1920,960,2,2,1):null,cfg.front?pic(cfg.front.url):null,bk?pic(bk.url):null,bk?dep('data/back_d.gz',...bk.size,1,2,2):null]);
+  const n=cfg.extra?cfg.extra.length:0;const bk=cfg.back;const [P0,D0,P1,D1,P2,P3,D3]=await Promise.all([pic(cfg.plate),dep('data/depth0.gz',1920,960,1,1,3),n?pic('data/extra.webp'):null,n?dep('data/extra_d.gz',1920,960,2,2,1):null,cfg.front?pic(cfg.front.url):null,bk?pic(bk.url):null,bk?dep('data/back_d.gz',...bk.size,1,3,2):null]);
   const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{door:{value:0},P0:{value:P0},D0:{value:D0},P1:{value:P1},D1:{value:D1},P2:{value:P2},P3:{value:P3},D3:{value:D3},B:{value:bk?new THREE.Vector4(...bk.uv):new THREE.Vector4(9,9,9,9)},C:{value:(cfg.extra||[]).map(c=>new THREE.Vector3(...c))},F:{value:cfg.front?new THREE.Vector4(...cfg.front.uv):new THREE.Vector4(9,9,9,9)},fade:{value:1}},
    vertexShader:'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:`precision highp float;varying vec3 w;uniform sampler2D P0,D0,P1,D1,P2,P3,D3;uniform vec4 F,B;uniform float fade,door;${n?`uniform vec3 C[${n}];`:''}
@@ -20,8 +20,8 @@ export async function loadRoom(cfg){const b=await gz('data/room.bin.gz'),d=new D
    void main(){if(door>.002&&w.z<-8.40&&w.z>-8.66&&abs(w.x)<.965&&w.y<2.235&&w.y>.02)discard;vec3 v=w-vec3(0.,1.6,0.);float L=length(v);vec2 u=uvo(v/L);vec3 c;vec2 d=texture2D(D0,u).rg;
     float ok=L<d.r*1.012+.02?smoothstep(.74,.945,d.g/max(L-.03,.05)):-1.;c=main0(u);
     if(ok<.999){vec3 m=c;float best=ok>=0.?.9:3.;if(ok<0.)c*=.6;
-     // the same view without the small things, then also without columns and counter: what is really behind them
-     vec2 q0=(u-B.xy)/(B.zw-B.xy);if(q0.x>.001&&q0.x<.999&&q0.y>.001&&q0.y<.999)for(int k=0;k<2;k++){vec2 s=vec2(q0.x,(clamp(q0.y,.002,.998)+float(k))*.5),z=texture2D(D3,s).rg;float e=abs(L-z.r)<L*.02+.04?(L*.93-.03<z.g?.05:.5):4.;vec3 t=texture2D(P3,s).rgb;e+=.8-.8*smoothstep(.10,.24,max(t.r,max(t.g,t.b))); /* pitch dark: the floor under a thing that stands on it */ if(e<best){best=e;c=t;}if(best<.1)break;}
+     // the same view without the small things, then also without columns and counter, then without furniture: what is really behind them
+     vec2 q0=(u-B.xy)/(B.zw-B.xy);if(q0.x>.001&&q0.x<.999&&q0.y>.001&&q0.y<.999)for(int k=0;k<3;k++){vec2 s=vec2(q0.x,(clamp(q0.y,.002,.998)+float(k))/3.),z=texture2D(D3,s).rg;float e=abs(L-z.r)<L*.02+.04?(L*.93-.03<z.g?.05:.5):4.;vec3 t=texture2D(P3,s).rgb;e+=.8-.8*smoothstep(.10,.24,max(t.r,max(t.g,t.b))); /* pitch dark: the floor under a thing that stands on it */ if(e<best){best=e;c=t;}if(best<.1)break;}
      if(best>.3){
      ${Array.from({length:n},(_,i)=>`{vec3 q=w-C[${i}];float l=length(q);vec2 t=uvo(q/l);vec2 s=clamp(t,vec2(.001),vec2(.999))*.5+vec2(${i%2?'.5':'0.'},${i>1?'.5':'0.'});vec2 z=texture2D(D1,s).rg;float e=l<z.r*1.015+.03?(l*.93-.03<z.g?.1+l*.01:1.):2.+min(.9,(l-z.r)*.3);if(e<best){best=e;c=texture2D(P1,s).rgb;}}`).join('\n')}
 }
