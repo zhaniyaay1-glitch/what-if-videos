@@ -30,8 +30,12 @@ WORDS = dict(
     solve="тексер шешем шешіп шешеміз көмектес хабарлас хабарласып анықта сұрап+бер сұрайын реттейм қадағала айтып+жібер жылдамдат тездет асықтыр қазір+барып помог",
     thanks="рахмет+күт рахмет+шыдам күткеніңіз+рахмет шыдамдылығыңыз+рахмет рахмет алғыс",
     wait="күте күтіңіз күтіп күтесіз аздап+шыда шыдаңыз подожд",
+    name="атыңыз аты+жөн тегіңіз фамилия кіммен+сөйлес",
+    booking="брон қандай+бөлме неше+түн неше+күн төлеп+қой төледіңіз",
+    luggage="жүгіңіз жүк чемодан сөмке",
+    meeting="кездесуіңіз кездесу+қашан ертең+не неге+асығ",
     refuse="мүмкін+емес алмаймын алмаймыз ештеңе+істе ештеңе көмектесе+алма болмайды қолымнан+келме білмеймін білмейм амал+жоқ жоқ+бөлме",
-    question="не+керек не+қалай қалай+көмек қандай+көмек не+қалайсыз қандай+бөлме атыңыз қай+уақыт қайда+жұмыс не+ұсын не+болды",
+    question="не+керек не+қалай қалай+көмек қандай+көмек не+қалайсыз қай+уақыт қайда+жұмыс не+ұсын не+болды",
     greet="сәлем сәлеметсіз қайырлы+кеш қош+келдіңіз армысыз здравств",
 )
 WORDS = {k: [[plain(w) for w in x.split("+")] for x in v.split()] for k, v in WORDS.items()}
@@ -48,21 +52,25 @@ SAY = dict(
     drink=(-.8, [("arman", "f5"), ("arman", "f19")]),
     internet=(-.8, [("arman", "f6"), ("arman", "f4")]),
     place=(-.9, [("arman", "f4"), ("arman", "f19")]),
-    time=(-.5, [("arman", "f9"), ("arman", "f19")]),
+    time=(-.5, [("arman", "f9"), ("arman", "h12"), ("arman", "f19")]),
     apology=(-.7, [("arman", "r1a"), ("arman", "f2")]),
     empathy=(-.6, [("arman", "f3"), ("arman", "f2")]),
-    solve=(-.4, [("arman", "f22"), ("arman", "r2b")]),
+    solve=(-.4, [("arman", "f22"), ("arman", "h11"), ("arman", "r2b")]),
     thanks=(-.4, [("arman", "f19"), ("arman", "f22")]),
     wait=(.4, [("arman", "r1b"), ("arman", "f13")]),
     refuse=(.8, [("arman", "f14"), ("arman", "f15")]),
+    name=(-.1, [("arman", "h5"), ("arman", "h4")]),
+    booking=(-.1, [("arman", "h4"), ("arman", "h3")]),
+    luggage=(-.3, [("arman", "h10"), ("arman", "f19")]),
+    meeting=(-.3, [("arman", "h1"), ("arman", "h2")]),
     question=(-.2, [("arman", "f18"), ("arman", "f6")]),
     greet=(0., [("arman", "f1")]),
     silence=(.5, [("arman", "f17"), ("arman", "f13")]),
-    other=(.1, [("arman", "f20"), ("arman", "f21"), ("arman", "f18")]),
+    other=(.1, [("arman", "f20"), ("arman", "f21"), ("arman", "f18"), ("arman", "h6")]),
 )
 ORDER = list(WORDS)  # the first meaning found in this order gives the answer, all of them move the mood
 GOOD = {"ours", "discount", "manager", "drink", "internet", "place", "time", "apology", "empathy", "solve"}
-DANA = dict(otherroom="g1", time="g2", place="g3", internet="g3", manager="g4", drink="g5", apology="g6", other="g6", solve="g6", question="g2")
+DANA = dict(otherroom="g1", time="g2", place="g3", internet="i1", luggage="i2", manager="g4", drink="g5", apology="g6", other="g6", solve="g6", question="g2")
 
 
 def meanings(said):

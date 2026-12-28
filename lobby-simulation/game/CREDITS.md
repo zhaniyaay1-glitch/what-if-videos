@@ -21,3 +21,9 @@
 - Browser renderer: three.js and mp4-muxer, MIT licence
 - Hand models: WebXR Input Profiles assets, MIT licence
 - Kazakh speech recognition: abilmansplus/whisper-turbo-ksc2 (see its page on Hugging Face for the licence); AI answers: Claude by Anthropic
+
+## Free talk without a computer
+
+- Speech recognition in the browser: Vosk (Alpha Cephei) with the model vosk-model-small-kz-0.42, Apache License 2.0, https://alphacephei.com/vosk/models
+- vosk-browser 0.0.8 (Ciaran O'Reilly), Apache License 2.0, https://github.com/ccoreilly/vosk-browser - changed: the worker reports the download progress
+- The official Anthropic library for JavaScript, MIT License, https://github.com/anthropics/anthropic-sdk-typescript
