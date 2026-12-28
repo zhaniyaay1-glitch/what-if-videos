@@ -36,8 +36,16 @@ TWO WAYS TO PLAY
   Their voice recordings stay on this computer and are not saved.
   The AI model (Claude Opus 5.6) needs 30 days of data retention at Anthropic.
 
+FEEDBACK FOR THE STUDENT
+After the game a board shows a mark out of ten, what was good, what to improve and one piece of advice.
+Without the real AI simple rules give the mark. It is a help for learning, not an exam: speech recognition can make mistakes.
+
+WITHOUT A COMPUTER
+The same game is a web page: https://zhaniyaay1-glitch.github.io/what-if-videos/
+After the first visit it also opens without Wi-Fi. For the free talk choose it once while there is Wi-Fi.
+
 RESULTS
-After a game, "Нәтижені жүктеу (CSV)" saves every choice, answer time and ending.
+After a game, "Нәтижені жүктеу (CSV)" saves every choice, answer time, ending and the feedback.
 
 CREDITS
 See CREDITS.md. The voices may be used for education and research, not for business.

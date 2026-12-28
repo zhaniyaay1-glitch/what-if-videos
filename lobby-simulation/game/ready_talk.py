@@ -44,33 +44,34 @@ WORDS = {k: [[plain(w) for w in x.split("+")] for x in v.split()] for k, v in WO
 SAY = dict(
     rude=(1.6, [("arman", "f16"), ("arman", "f12")]),
     calmdown=(.9, [("arman", "r2c"), ("arman", "f12")]),
-    ours=(-1., [("arman", "r2a"), ("arman", "f2")]),
-    blame=(.9, [("arman", "r1c"), ("arman", "f11")]),
-    discount=(-1., [("arman", "f7"), ("arman", "f19")]),
-    manager=(-.8, [("arman", "f8"), ("arman", "f22")]),
+    ours=(-1., [("arman", "r2a"), ("arman", "j2"), ("arman", "f2")]),
+    blame=(.9, [("arman", "r1c"), ("arman", "j13"), ("arman", "f11")]),
+    discount=(-1., [("arman", "f7"), ("arman", "j10"), ("arman", "j11"), ("arman", "f19")]),
+    manager=(-.8, [("arman", "f8"), ("arman", "j9"), ("arman", "f22")]),
     otherroom=(-.3, [("arman", "f10"), ("arman", "f21")]),
-    drink=(-.8, [("arman", "f5"), ("arman", "f19")]),
+    drink=(-.8, [("arman", "f5"), ("arman", "j3"), ("arman", "j4"), ("arman", "f19")]),
     internet=(-.8, [("arman", "f6"), ("arman", "f4")]),
-    place=(-.9, [("arman", "f4"), ("arman", "f19")]),
-    time=(-.5, [("arman", "f9"), ("arman", "h12"), ("arman", "f19")]),
-    apology=(-.7, [("arman", "r1a"), ("arman", "f2")]),
-    empathy=(-.6, [("arman", "f3"), ("arman", "f2")]),
-    solve=(-.4, [("arman", "f22"), ("arman", "h11"), ("arman", "r2b")]),
-    thanks=(-.4, [("arman", "f19"), ("arman", "f22")]),
-    wait=(.4, [("arman", "r1b"), ("arman", "f13")]),
-    refuse=(.8, [("arman", "f14"), ("arman", "f15")]),
+    place=(-.9, [("arman", "f4"), ("arman", "j5"), ("arman", "j6"), ("arman", "f19")]),
+    time=(-.5, [("arman", "f9"), ("arman", "j8"), ("arman", "j7"), ("arman", "h12"), ("arman", "j23"), ("arman", "f19")]),
+    apology=(-.7, [("arman", "r1a"), ("arman", "j1"), ("arman", "f2"), ("arman", "j22")]),
+    empathy=(-.6, [("arman", "f3"), ("arman", "j21"), ("arman", "j19"), ("arman", "f2"), ("arman", "j22")]),
+    solve=(-.4, [("arman", "f22"), ("arman", "h11"), ("arman", "j12"), ("arman", "r2b")]),
+    thanks=(-.4, [("arman", "f19"), ("arman", "j20"), ("arman", "f22")]),
+    wait=(.4, [("arman", "r1b"), ("arman", "j16"), ("arman", "f13"), ("arman", "j15")]),
+    refuse=(.8, [("arman", "f14"), ("arman", "j17"), ("arman", "j18"), ("arman", "f15")]),
     name=(-.1, [("arman", "h5"), ("arman", "h4")]),
     booking=(-.1, [("arman", "h4"), ("arman", "h3")]),
     luggage=(-.3, [("arman", "h10"), ("arman", "f19")]),
     meeting=(-.3, [("arman", "h1"), ("arman", "h2")]),
     question=(-.2, [("arman", "f18"), ("arman", "f6")]),
     greet=(0., [("arman", "f1")]),
-    silence=(.5, [("arman", "f17"), ("arman", "f13")]),
+    silence=(.5, [("arman", "f17"), ("arman", "j14"), ("arman", "f13")]),
     other=(.1, [("arman", "f20"), ("arman", "f21"), ("arman", "f18"), ("arman", "h6")]),
 )
 ORDER = list(WORDS)  # the first meaning found in this order gives the answer, all of them move the mood
+ORDER_ALL = ORDER + ["silence", "other"]
 GOOD = {"ours", "discount", "manager", "drink", "internet", "place", "time", "apology", "empathy", "solve"}
-DANA = dict(otherroom="g1", time="g2", place="g3", internet="i1", luggage="i2", manager="g4", drink="g5", apology="g6", other="g6", solve="g6", question="g2")
+DANA = dict(otherroom=["g1"], time=["g2", "l1"], place=["g3"], internet=["i1"], luggage=["i2"], manager=["g4", "l3"], drink=["g5", "l2"], discount=["l5"], ours=["l4"], apology=["g6"], other=["g6"], solve=["g6", "i3"], question=["g2", "l1"])
 
 
 def meanings(said):
@@ -89,7 +90,8 @@ def meanings(said):
 
 
 class Guest:
-    def __init__(self):
+    def __init__(self, luck=0):  # luck: every bit swaps the first two answers of one meaning, so that games differ
+        self.luck = luck
         self.mood, self.turns, self.used, self.bad = 1.2, 0, set(), 0
 
     def answer(self, said):
@@ -104,7 +106,8 @@ class Guest:
         out = lambda who, k, end=False: dict(who=who, line=k, mood="calm" if self.mood < -.3 else "angry" if self.mood > 1.6 else "tense", finished=end, meaning="+".join(m))
         if to_dana and not self.used & {"dana" + m[0]} and m[0] in DANA:
             self.used.add("dana" + m[0])
-            return out("dana", DANA[m[0]])
+            d = DANA[m[0]]
+            return out("dana", d[(self.luck >> ORDER_ALL.index(m[0])) % 2 % len(d)])
         if self.mood <= -1.3 and self.turns >= 3:
             return out("arman", "e_calm", True)
         if (self.mood >= 3 and self.turns >= 3) or self.bad >= 4:
@@ -115,7 +118,10 @@ class Guest:
             self.used.add("dana")
             return out("dana", "g1")
         for k in m + ["other"]:
-            for who, line in SAY[k][1]:
+            lines = SAY[k][1]
+            if (self.luck >> ORDER_ALL.index(k)) % 2 and len(lines) > 2:
+                lines = [lines[1], lines[0], *lines[2:]]
+            for who, line in lines:
                 if line not in self.used:
                     self.used.add(line)
                     return out(who, line)
