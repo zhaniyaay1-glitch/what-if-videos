@@ -1,7 +1,7 @@
 # Runs inside Blender in the background:  blender -b --python make_film.py
 # 1. serves this folder to a browser window on this computer only, which draws the people over the room picture
 # 2. joins the pieces with the sound into one 360 video file
-import bpy, os, sys, json, threading, time, struct, secrets, subprocess, http.server, urllib.parse, shutil
+import bpy, os, sys, json, threading, time, struct, secrets, subprocess, http.server, urllib.parse, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 CFG = {}
 if os.path.exists(os.path.join(HERE, "test.json")):  # a short trial run instead of the whole film
@@ -69,6 +69,36 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.reply(200)
                 return done.set()
         self.reply(200)
+
+
+def stay_awake(on):
+    """asks Windows not to fall asleep while the film is being made; changes no settings"""
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001 if on else 0x80000000)
+
+
+def fetch_room(url, hours=10, pause=60):
+    """waits for the finished picture of the room: one PNG image, 3840 x 1920, from one fixed address"""
+    log("waiting for the room picture")
+    end = time.time() + hours * 3600
+    while time.time() < end:
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                b = r.read(60_000_000)
+            if b[:8] == b"\x89PNG\r\n\x1a\n" and b[-8:-4] == b"IEND" and struct.unpack(">II", b[16:24]) == (3840, 1920):
+                name = os.path.join(HERE, "rend", "plate", "plate3840.png")
+                with open(name + ".part", "wb") as f:
+                    f.write(b)
+                os.replace(name + ".part", name)
+                log("room picture received", len(b))
+                return True
+            log("the address did not give a complete room picture")
+        except Exception as e:
+            if getattr(e, "code", None) != 404:
+                log("not yet:", e)
+        time.sleep(pause)
+    return False
 
 
 def render():
@@ -208,7 +238,10 @@ def mark360(src, dst):
 if __name__ == "__main__":
     try:
         log("start, Blender", bpy.app.version_string)
-        if render():
+        stay_awake(True)
+        if CFG.get("room_url") and not fetch_room(CFG["room_url"]):
+            log("ERROR the room picture did not arrive")
+        elif render():
             raw = join(state["frames"])
             mark360(raw, FINAL)
             log("FINISHED", os.path.basename(FINAL), "%.1f MB" % (os.path.getsize(FINAL) / 1e6))
@@ -217,3 +250,5 @@ if __name__ == "__main__":
     except Exception as e:
         import traceback
         log("ERROR", traceback.format_exc())
+    finally:
+        stay_awake(False)
