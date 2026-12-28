@@ -25,10 +25,11 @@ TWO WAYS TO PLAY
 - Cards: the student picks one of three answers at each question. No internet and no AI.
 - Free talk: the student speaks, and the guests or Dana answer. Needs "2 Install AI voices.bat".
   All three guests come one after the other, as in the card game.
-  Without a paid AI it uses recorded answers: the game understands what the student means (an apology,
-  an offer, an excuse...) and picks a fitting answer. Free, and nothing leaves this computer.
-- Free talk with a real AI: the first guest can answer anything. Needs the internet and an API key with credit.
-  If the AI does not answer, the game goes on with the recorded answers by itself.
+  The graphics card is not used: the processor recognises the speech, and the guests say recorded lines.
+- With an API key and credit, a real AI (Claude) understands the student and picks the fitting line.
+  Without it, simple rules in the game do this: free, and nothing leaves this computer.
+- "5 Start with live AI voices (graphics card).bat": here the first guest may say anything,
+  in the AI's own words. The graphics card has to speak every new sentence, which takes about 8 seconds each.
   Create a key at https://platform.claude.com and enter it in the game under "AI баптаулары", on this computer.
   The key is kept in api_key.txt in this folder. Do not give that file to anyone.
   You pay Anthropic for use. The students' words are sent there as text, so ask for their consent first.
