@@ -246,9 +246,11 @@ class Voice:
     def say(self, who, text):
         def f():
             import soundfile as sf
+            t = time.time()
             a = self.speak(who, text)
             if a is None:
                 raise RuntimeError("no sound")
+            log(f"{who} speaks: {len(a) / 24000:.1f} s of speech made in {time.time() - t:.1f} s")
             b = io.BytesIO()
             sf.write(b, a, 24000, format="WAV", subtype="PCM_16")
             return {"wav": base64.b64encode(b.getvalue()).decode(), "seconds": round(len(a) / 24000, 2), "letters": letters(text, a, 24000)}
