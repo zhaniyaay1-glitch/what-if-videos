@@ -1,0 +1,33 @@
+// what the student did well and what to improve, with a mark out of ten. Short and clear, in Kazakh.
+// With the real AI the words come from it; otherwise from these rules, which give the same answers the same mark every time
+import {data,meanings,review} from './local.js';
+// for every question: [what was good, what to improve after a middling answer, what to improve after a bad one, advice]
+const T={
+ 1:['Қонақты түсініп, кешірім сұрадыңыз.','Кешірім сұрамадыңыз. Алдымен осыдан бастаңыз.','Кінәні басқаға аудардыңыз. Қонаққа сылтау емес, кешірім керек.','Алдымен тыңдап, кешірім сұраңыз, содан кейін шешім айтыңыз.'],
+ 2:['Жауапкершілікті өзіңізге алдыңыз.','Мәселені қалай шешетініңізді нақты айтпадыңыз.','«Дауыс көтермеңіз» деген сөз қонақты одан сайын ашуландырады.','«Бұл біздің қателігіміз» деп айтудан қорықпаңыз.'],
+ 3:['Нақты көмек ұсындыңыз.','Көмек тым жалпы болды: тыныш орын, шай, нақты уақыт ұсыныңыз.','Қонаққа ешқандай көмек ұсынбадыңыз.','Әрқашан нақты айтыңыз: не, қайда, қашан.'],
+ 4:['Бассейн туралы шынын айттыңыз.','Бассейн жабық екенін білдіңіз, бірақ жауаптан жалтардыңыз.','Қонақты алдадыңыз. Өтірік сенімді бірден жояды.','Жағымсыз болса да, шындықты бірден айтыңыз.'],
+ 5:['Баға мәселесін әділ шештіңіз.','Қонақ қызмет алмады, ал сіз жеңілдік ұсынбадыңыз.','Баға туралы сұраққа немқұрайлы жауап бердіңіз.','Қонақ қызмет алмаса, жеңілдік ұсыныңыз.'],
+ 6:['Ережені сақтап, көмек те ұсындыңыз.','Ережені сақтадыңыз, бірақ көмек ұсынбадыңыз.','Қонақтың бөлме нөмірін бөгде адамға айттыңыз. Бұл қауіпті.','«Айта алмаймын» дегеннен кейін бірден көмек ұсыныңыз.'],
+ 7:['Алаңдаған қонаққа нақты әрекет ұсындыңыз.','Күте тұруды ғана ұсындыңыз. Нақты әрекет керек.','Алаңдаған адамды көмексіз қалдырдыңыз.','Алаңдаған адамға не істейтініңізді қадамдап айтыңыз.']};
+const RUDE='Дөрекі сөйледіңіз. Ашуланған қонақпен де сыпайы болыңыз.',SILENT='Кейде үндемей қалдыңыз. Қысқа болса да, жауап беріңіз.';
+export const word=n=>n>=9?'Өте жақсы':n>=7?'Жақсы':n>=5?'Орташа':'Жаттығу керек';
+// the first guest in the free talk: the student's own words, sorted into the same three questions
+function sort(M){const h=(...k)=>k.some(x=>M.includes(x));return{1:h('apology','empathy','ours')?'A':h('blame','rude')?'C':'B',2:h('ours','manager','solve')?'A':h('calmdown','rude')?'C':'B',3:h('place','drink','internet','discount')?'A':h('refuse')&&!h('time')?'C':'B'};}
+export function rules(log){const W={},extra=[];for(const l of log)if(l.type=='answer')W[l.q]=l.choice;const own=log.filter(l=>l.type=='talk'&&!l.q&&l.heard!==undefined);let minus=0;
+  if(own.length){const L=own.map(l=>meanings(l.heard)),M=[...new Set(L.flat())],s=sort(M);Object.assign(W,s);if(M.includes('rude')){extra.push(RUDE);minus+=2;}else if(M.includes('blame')&&s[1]=='A'){extra.push(T[1][2]);minus++;}else if(M.includes('calmdown')&&s[2]=='A'){extra.push(T[2][2]);minus++;}if(L.filter(m=>m[0]=='silence').length>1){extra.push(SILENT);minus++;}}
+  // a question that was never reached because the guest had left counts as lost
+  if(W[4]=='C')W[5]??='-';if(W[6]=='C')W[7]??='-';const ask=Object.keys(W);if(!ask.length)return null;const v={A:2,B:1};let sum=-minus;for(const q of ask)sum+=v[W[q]]||0;const score=Math.max(1,Math.min(10,Math.round(10*sum/(2*ask.length))));
+  // the strongest things first: honesty and safety, then the rest
+  const good=[4,6,1,3,2,7,5].filter(q=>W[q]=='A').map(q=>T[q][0]);const worst=[4,6,1,2,3,7,5],C=worst.filter(q=>W[q]=='C'),B=worst.filter(q=>W[q]=='B'),bad=[...extra.filter(x=>x==RUDE),...C.map(q=>T[q][2]),...extra.filter(x=>x!=RUDE),...B.map(q=>T[q][1])];if(W[6]=='B'&&good.length<3)good.push('Бөлме нөмірін айтпай, қонақтың қауіпсіздігін сақтадыңыз.');
+  const q=C[0]??B[0];return{score,good:good.slice(0,3),bad:bad.slice(0,3),advice:q?T[q][3]:extra.length?'Ашуланған қонақпен де сабырлы болыңыз.':'Осылай жалғастырыңыз!',by:'rules'};}
+// the talk as plain text, for the AI
+export function script(log,Q){const o=[];for(const l of log){if(l.type=='talk'&&!l.q)o.push((l.heard!==undefined?`Student: «${l.heard||'(silence)'}»\n`:'')+`${{arman:'Арман',dana:'Дана',q2:'Ерлан',q1:'Woman'}[l.who]}: «${l.say}»`);else if(l.type=='answer'){const q=Q.find(x=>x.id==l.q),t=q.options.find(x=>x.id==l.choice);o.push(`Question ${l.q}. Student: «${l.heard||t.text}» (way ${l.choice})`);}else if(l.type=='ending')o.push(`Guest ${l.guest}: ${l.ending}`);}return o.join('\n');}
+const tidy=a=>{const L=x=>(Array.isArray(x)?x:[]).map(t=>String(t).trim()).filter(Boolean).slice(0,3);const n=Math.round(+a.score);return n>=1&&n<=10&&typeof a.advice=='string'?{score:n,good:L(a.good),bad:L(a.bad),advice:a.advice.trim(),by:'ai'}:null;};
+// ask: how to reach the AI (the program on the computer, or this browser itself); null: rules only
+export async function feedback(log,Q,ask){await data();const r=rules(log);if(!r||!ask)return r;try{const a=await Promise.race([ask(script(log,Q)),new Promise((_,n)=>setTimeout(()=>n(new Error('too slow')),20000))]);return tidy(a)||r;}catch(e){console.warn('feedback:',e.message);return r;}}
+// the panel after the game
+export function draw(f,W=1500,H=0){if(!H)return draw(f,W,draw(f,W,2400).used);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),F='"Segoe UI",Roboto,"Noto Sans",sans-serif',X=90;g.beginPath();g.roundRect(6,6,W-12,H-12,54);g.fillStyle='#1d1510';g.fill();g.lineWidth=5;g.strokeStyle='#a58654';g.stroke();g.textBaseline='alphabetic';
+  g.fillStyle='#fff6e4';g.font=`600 58px ${F}`;g.fillText('Сіздің нәтижеңіз',X,120);const col=f.score>=7?'#8fd694':f.score>=5?'#f2c66b':'#f08a7a';g.textAlign='right';g.fillStyle=col;g.font=`700 150px ${F}`;const s=''+f.score;g.font=`600 62px ${F}`;const w10=g.measureText('/10').width;g.fillText('/10',W-X,176);g.font=`700 150px ${F}`;g.fillText(s,W-X-w10-10,176);g.textAlign='left';g.font=`600 46px ${F}`;g.fillText(word(f.score),X,190);
+  let y=290;const wrap=(t,w)=>{const o=[];let l='';for(const x of t.split(' ')){const n=l?l+' '+x:x;if(g.measureText(n).width>w&&l){o.push(l);l=x;}else l=n;}o.push(l);return o;};const block=(title,L,colr,mark)=>{if(!L.length)return;g.fillStyle=colr;g.font=`600 46px ${F}`;g.fillText(title,X,y);y+=66;g.font=`500 43px ${F}`;for(const t of L){g.fillStyle=colr;g.fillText(mark,X,y);g.fillStyle='#f6ecda';for(const x of wrap(t,W-2*X-60)){g.fillText(x,X+60,y);y+=56;}y+=10;}y+=26;};
+  block('Жақсы жақтары',f.good,'#8fd694','✓');block('Жақсарту керек',f.bad,'#f2b56b','→');g.strokeStyle='#5a4530';g.lineWidth=3;g.beginPath();g.moveTo(X,y-22);g.lineTo(W-X,y-22);g.stroke();y+=40;block('Кеңес',[f.advice],'#d9b77a','•');return{canvas:c,used:Math.round(y+6)};}
