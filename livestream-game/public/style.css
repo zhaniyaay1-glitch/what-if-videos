@@ -1,0 +1,86 @@
+@font-face{font-family:Cor;font-weight:700;src:url(fonts/cormorant-garamond-cyrillic-700-normal.woff2);unicode-range:U+0400-052F,U+2116}
+@font-face{font-family:Cor;font-weight:700;src:url(fonts/cormorant-garamond-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2010-2030}
+@font-face{font-family:Inter;font-weight:100 900;src:url(fonts/inter-cyrillic-wght-normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Inter;font-weight:100 900;src:url(fonts/inter-cyrillic-ext-wght-normal.woff2);unicode-range:U+0460-052F}
+@font-face{font-family:Inter;font-weight:100 900;src:url(fonts/inter-latin-wght-normal.woff2);unicode-range:U+0000-00FF,U+2010-2030}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{color-scheme:dark}
+body{margin:0;background:#0B2340;color:#FFF6E0;font:16px/1.5 Inter,system-ui,sans-serif}
+main{display:flex;justify-content:center;align-items:flex-start;gap:32px;min-height:100vh}
+#frame{width:min(56.25vh,100vw);height:min(100vh,177.78vw);overflow:hidden;position:relative;flex:none}
+#stage{width:1080px;height:1920px;transform-origin:0 0;position:relative;overflow:hidden;background:#0B2340}
+#art{display:block}
+body.live main{gap:0}body.live #panel{display:none}
+
+#head{position:absolute;top:176px;left:40px;right:40px;text-align:center;text-shadow:0 3px 14px #0008}
+h1{margin:0;font:700 92px/1.05 Cor,serif;font-variant-numeric:lining-nums;color:#FFF9EC;white-space:nowrap}
+#rule{margin:6px 0 0;font:700 55px/1.1 Cor,serif;color:#F2C063;white-space:nowrap}
+#line{position:absolute;left:28px;width:1024px;top:938px;height:136px;background:#33415C;padding:12px 38px;display:flex;flex-direction:column;justify-content:center;color:#FFF9EC;font-weight:600;font-size:34px;line-height:1.22}
+#line b{font-size:25px;color:#F2C063;line-height:1.2}
+#line.long{font-size:29px}#line.mute #text{font-style:italic;color:#D6DEEB}
+#timer{position:absolute;left:482px;top:1070px;width:116px;height:116px;border-radius:50%;background:#FFFDF6}
+#timer svg{position:absolute;inset:4px;transform:rotate(-90deg)}#timer circle{fill:none;stroke:#E9DFCB;stroke-width:9}#arc{stroke:#C9413B!important;stroke-dasharray:100}
+#timer b{position:absolute;inset:0;display:grid;place-items:center;font-size:46px;font-weight:800;color:#33415C}
+#timer.hurry{animation:beat .5s infinite alternate}
+.toast{position:absolute;top:1010px;padding:10px 22px;border-radius:30px;background:#FFFDF6;color:#33415C;font-size:30px;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px #0005;animation:rise 2.4s ease-out forwards}
+.toast.s0{left:70px}.toast.s1{right:70px}.toast.sn{left:50%;translate:-50%;top:880px;background:#FFD25E}
+#final{position:absolute;inset:0;pointer-events:none;text-align:center;color:#FFF9EC}
+#final h1{position:absolute;top:176px;left:0;right:0;font-size:120px}
+#final p{position:absolute;top:310px;left:0;right:0;margin:0;font:700 52px/1.1 Cor,serif;color:#F2C063}
+#final ol{position:absolute;left:28px;right:28px;top:938px;margin:0;padding:22px 38px;list-style:none;background:#33415C;font-size:31px;line-height:1.45;font-weight:600}
+#final ol b{color:#FFD25E}
+
+.m1{display:none}.talk .m1{animation:talk .28s steps(1) infinite;display:block}.talk .m0{animation:talk .28s steps(1) infinite reverse}
+@keyframes talk{0%{opacity:1}50%{opacity:0}}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.3s infinite}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.torso{animation:breathe 3.1s ease-in-out infinite alternate}.breathe{animation:breathe 2.4s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:translateY(-4px)}}
+.arm.up{transform-origin:0 -190px;animation:wave 1.3s ease-in-out infinite alternate}
+@keyframes wave{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+.talk .torso{animation-duration:.5s}
+.speaker.talk .ear{stroke:#FFB648;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{r:19px;opacity:.5}}
+.float{animation:float 5s ease-in-out infinite alternate}.float.b{animation-duration:7s;animation-direction:alternate-reverse}.float.c{animation-duration:4s}
+@keyframes float{from{transform:translate(-8px,10px) rotate(-7deg)}to{transform:translate(12px,-34px) rotate(8deg)}}
+.fade{animation:fade 3s ease-in-out infinite alternate}@keyframes fade{from{opacity:.95}to{opacity:.5}}
+.fog{animation:fog 9s ease-in-out infinite alternate}@keyframes fog{from{transform:translateX(-50px)}to{transform:translateX(60px)}}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flame .35s ease-in-out infinite alternate}@keyframes flame{to{transform:scale(.88,1.1)}}
+.zz{animation:float 3s ease-in-out infinite alternate}
+.hush{animation:fade 1.2s infinite alternate}
+.spin{animation:spin 1.6s linear infinite}.spin.slow{animation-duration:9s}@keyframes spin{to{transform:rotate(360deg)}}
+.daynight{animation:night 3.2s ease-in-out infinite alternate}@keyframes night{to{fill:#16233C}}
+.sun{animation:sun 3.2s ease-in infinite alternate}@keyframes sun{to{transform:translateY(130px);opacity:0}}
+.hook{animation:hook 3.4s ease-in-out infinite alternate}@keyframes hook{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
+.brick{animation:brick 6s ease-out infinite backwards}@keyframes brick{0%{transform:translateY(-240px);opacity:0}12%,100%{transform:none;opacity:1}}
+.tape{animation:tape 2s ease-out}@keyframes tape{from{transform:translateY(-120px);opacity:0}}
+.wiggle{animation:wiggle .8s ease-in-out infinite alternate}@keyframes wiggle{from{transform:rotate(-8deg)}to{transform:rotate(8deg) scale(1.08)}}
+.balcony{transition:opacity .5s}.balcony.lost{opacity:.4}.balcony.won{transform-box:fill-box;transform-origin:center;animation:won .5s ease-out 2 alternate}@keyframes won{to{transform:scale(1.03)}}
+@keyframes beat{to{transform:scale(1.1)}}
+@keyframes rise{0%{transform:translateY(60px);opacity:0}12%{transform:none;opacity:1}80%{opacity:1}100%{transform:translateY(-40px);opacity:0}}
+.door{transition:transform .9s cubic-bezier(.6,0,.3,1)}.open .door.l{transform:translateX(-160px)}.open .door.r{transform:translateX(160px)}
+.lighton{animation:lit .5s both}@keyframes lit{from{opacity:0}}.lightoff{animation:unlit .6s both}@keyframes unlit{to{opacity:0}}
+.dawn{animation:lit 7s both}.shade{animation:shade 9s both}@keyframes shade{from{opacity:0}to{opacity:.72}}
+.tinylift{animation:climb 14s ease-in both}@keyframes climb{from{transform:translateY(1000px)}to{transform:translateY(480px)}}
+
+#play{position:absolute;left:190px;top:1480px;width:700px;height:150px;border-radius:16px;background:#C9413B;font:700 74px Cor,serif;box-shadow:0 14px 40px #0008}#play:hover{background:#DA524B}
+
+#panel{width:330px;padding:28px 0}
+#panel h2{margin:0 0 6px;font:700 36px/1.05 Cor,serif}
+#panel h3{margin:26px 0 10px;font-size:18px}
+#panel p{margin:0 0 16px;color:#C6D2E4}
+label{display:block;margin:12px 0 5px;font-weight:600;font-size:15px}
+input:not([type=checkbox]),select,button{width:100%;min-height:46px;border-radius:6px;border:0;padding:8px 12px;font:600 16px Inter,sans-serif}
+input:not([type=checkbox]),select{background:#1D3657;color:#FFF6E0}
+button{background:#2F6FA8;color:#fff;cursor:pointer}button:hover{background:#3A82C2}button:active{transform:translateY(1px)}
+#go{background:#C9413B;margin-top:16px}#go:hover{background:#DA524B}
+.grid button:nth-child(even){background:#B85228}.grid button:nth-child(even):hover{background:#CC6234}.grid button:nth-child(n+5){background:#45536F}.grid button:nth-child(n+5):hover{background:#566688}
+#skip{background:#45536F}
+:focus-visible{outline:3px solid #FFD25E;outline-offset:2px}
+.pair,.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.check input{width:20px;height:20px;accent-color:#C9413B}
+#status{min-height:1.5em;margin-top:10px!important}
+.demo .live-only{display:none}
+@media(max-width:800px){main{display:block}body:not(.live) #frame{margin:auto;width:min(100vw,45vh);height:min(177.78vw,80vh)}#panel{width:auto;padding:16px}#panel h2,#intro{display:none}#panel h3{margin-top:0}form{margin-top:24px}#panel{display:flex;flex-direction:column}#test{order:-1}}
+@media(prefers-reduced-motion:reduce){body:not(.live) .float,body:not(.live) .hook,body:not(.live) .spin,body:not(.live) .brick,body:not(.live) .fog{animation:none}}
