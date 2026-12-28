@@ -15,3 +15,7 @@
   - "Desk Bell" by ClintonAbbott.Art, CC BY, https://sketchfab.com/3d-models/cc21b304c4bb4750bdde7a8fb538b116
   - "MFP Office Printer" by Red Fox / nokillnando, CC BY, https://sketchfab.com/3d-models/d55f6fca7c3d45c883bbff770672970d
   - "House plant" by Lahcen.el, CC BY, https://sketchfab.com/3d-models/ff00360145c444ef9b63ec27644e9a58
+  - "Week 15 - Luggage Bake" by KoteTheCat, CC BY, https://sketchfab.com/3d-models/ebd45b98bd7c4d95953b2f65a98572b3 (recoloured)
+- People and body movements: Microsoft Rocketbox avatar library, MIT licence, https://github.com/microsoft/Microsoft-Rocketbox
+- Voices: synthetic Kazakh speech made with OmniVoice. Its model weights are licensed for non-commercial use (CC BY-NC), so the voices may be used for education and research, not for sale.
+- Browser renderer: three.js and mp4-muxer, MIT licence

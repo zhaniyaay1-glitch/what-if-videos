@@ -7,7 +7,7 @@ from math import radians
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = os.path.join(HERE, "lobby.blend")
-HELP = "F: free camera   |   mouse: look   |   W A S D: move   |   Q / E: down / up   |   Shift: faster   |   left click: stop   |   panel: press N, then Lobby"
+HELP = "SPACE: play / stop   |   F: free camera   |   mouse: look   |   W A S D: move   |   Q / E: down / up   |   Shift: faster   |   left click: stop   |   panel: press N, then Lobby"
 seen = {"t": 0, "size": -1}
 view = {}
 
@@ -40,7 +40,8 @@ def set_view(shot=True):
     for win, a, _ in views():
         s = a.spaces.active
         s.lens = 24
-        s.clip_start = 0.02
+        s.clip_start = 0.05
+        s.clip_end = 60
         s.shading.type = "MATERIAL"
         s.overlay.show_overlays = False
         s.show_region_ui = True
@@ -76,6 +77,7 @@ def tick():
                 keep_view()
             bpy.ops.wm.open_mainfile(filepath=FILE, load_ui=False, use_scripts=False)
             bpy.app.timers.register(lambda: set_view(), first_interval=0.5)
+            bpy.app.timers.register(lambda: play(True, True), first_interval=3)
     except OSError:
         pass
     return 2.0
@@ -128,6 +130,39 @@ class LOBBY_OT_light(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def play(on=True, restart=False):
+    sc = bpy.context.scene
+    for win, a, reg in views():
+        with bpy.context.temp_override(window=win, area=a, region=reg, screen=win.screen):
+            if win.screen.is_animation_playing and (not on or restart):
+                bpy.ops.screen.animation_cancel(restore_frame=False)
+            if restart:
+                sc.frame_set(sc.frame_start)
+            if on and not win.screen.is_animation_playing:
+                bpy.ops.screen.animation_play(sync=True)
+        break
+
+
+class LOBBY_OT_play(bpy.types.Operator):
+    bl_idname = "lobby.play"
+    bl_label = "Play / stop (Space)"
+
+    def execute(self, context):
+        play(not context.screen.is_animation_playing)
+        return {"FINISHED"}
+
+
+class LOBBY_OT_jump(bpy.types.Operator):
+    bl_idname = "lobby.jump"
+    bl_label = "Jump to this moment"
+    frame: bpy.props.IntProperty()
+
+    def execute(self, context):
+        context.scene.frame_set(self.frame)
+        play(True)
+        return {"FINISHED"}
+
+
 class LOBBY_PT_panel(bpy.types.Panel):
     bl_label = "Lobby"
     bl_space_type = "VIEW_3D"
@@ -137,6 +172,15 @@ class LOBBY_PT_panel(bpy.types.Panel):
     def draw(self, context):
         c = self.layout.column(align=True)
         c.scale_y = 1.5
+        marks = sorted(context.scene.timeline_markers, key=lambda m: m.frame)
+        if marks:
+            c.operator("lobby.play", icon="PLAY")
+            s = context.scene.frame_current // 30
+            c.label(text="Time %d:%02d" % (s // 60, s % 60))
+            c.operator("lobby.jump", text="From the start").frame = context.scene.frame_start
+            for m in marks:
+                c.operator("lobby.jump", text=m.name).frame = max(0, m.frame - 30)
+            c.separator()
         c.operator("lobby.free", icon="VIEW_PAN")
         for k, t in (("desk", "Your place at the desk"), ("door", "From the entrance"), ("lounge", "Lounge"), ("top", "Whole room")):
             c.operator("lobby.go", text=t).spot = k
@@ -144,7 +188,7 @@ class LOBBY_PT_panel(bpy.types.Panel):
         c.operator("lobby.light")
 
 
-for k in (LOBBY_OT_free, LOBBY_OT_go, LOBBY_OT_light, LOBBY_PT_panel):
+for k in (LOBBY_OT_play, LOBBY_OT_jump, LOBBY_OT_free, LOBBY_OT_go, LOBBY_OT_light, LOBBY_PT_panel):
     bpy.utils.register_class(k)
 kc = bpy.context.window_manager.keyconfigs.addon  # this session only, nothing is saved to preferences
 if kc:

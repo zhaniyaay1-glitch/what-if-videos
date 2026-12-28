@@ -26,7 +26,7 @@ M['walnut']=tmat('walnut',**ph('smoked_walnut_veneer'),size=1.6,tint=WT,r=(.30,.
 M['ebony']=tmat('ebony',**ph('smoked_walnut_veneer'),size=1.6,tint=(.13,.10,.085),r=(.32,.5),g='Z')
 M['portoro']=tmat('portoro',X+'st_marble_038_basecolor.jpg',1.5,r=(.09,.09),gain=1.25,g='X',spec=.55); M['crema']=tmat('crema',X+'acg_marble_020_basecolor.jpg',1.7,r=(.14,.14),gain=1.42,sat=.9,g='Z')
 M['plaster']=tmat('plaster',P+'beige_wall_001_diff.jpg',1.1,P+'beige_wall_001_nor_gl.jpg',P+'beige_wall_001_rough.jpg',tint=(1.0,1.0,1.02),gain=1.42,sat=.62,r=(.7,.9),nstr=.35)
-M['drape']=tmat('drape',P+'velour_velvet_diff.jpg',.9,P+'velour_velvet_nor_gl.jpg',None,sat=0,tint=(.62,.50,.38),gain=1.0,r=(.8,.8),sheen=.4,g='Z'); M['staffc']=tmat('staffc',X+'acg_carpet_011_basecolor.jpg',.8,sat=.12,tint=(.33,.32,.33),r=(.95,.95),g='X'); M['ropev']=mat('ropev',(.10,.008,.014),.7,sheen=.05); M['exitm']=mat('exit2',emit=(.02,.42,.13),es=1.3)
+M['drape']=tmat('drape',P+'velour_velvet_diff.jpg',.9,P+'velour_velvet_nor_gl.jpg',None,sat=0,tint=(.62,.50,.38),gain=1.0,r=(.8,.8),sheen=.4,g='Z'); M['staffc']=tmat('staffc',X+'acg_carpet_011_basecolor.jpg',.8,sat=.12,tint=(.33,.32,.33),r=(.95,.95),g='X'); M['ropev']=mat('ropev',(.10,.008,.014),.7,sheen=.05); M['exitm']=mat('exit2',(.004,.03,.012),.5,emit=(.01,.34,.10),es=1.0)
 M['steel']=mat('steel',(.62,.60,.57),.30,1); M['gold']=mat('gold',(.78,.60,.36),.22,1); M['off']=mat('off',(.88,.87,.84),.6); M['halo']=mat('halo',emit=(1,.76,.48),es=10); M['ring']=mat('ring',emit=(1,.83,.62),es=13); M['linen']=mat('linen',emit=(1,.74,.46),es=3.0); M['alab']=mat('alab',emit=(1,.80,.56),es=5.5)
 M['scA']=mat('scA',emit=(1,1,1),es=1.05,img='scrA.png',rough=.25); M['scB']=mat('scB',emit=(1,1,1),es=1.05,img='scrB.png',rough=.25)
 for k in range(3): M[f'bc{k}']=mat(f'bc{k}',rough=.3,img=f'broc{k}.png')
@@ -302,11 +302,14 @@ if mode=='views':
 if mode=='save':
     import tempfile
     td=tempfile.mkdtemp(); mxs=int(args[2])
+    if len(args)>3:
+        sys.path.insert(0,W+'lobby'); import people2; people2.cast(); S.sequence_editor_create(); q=S.sequence_editor.strips.new_sound('Sound',W+'act/out/preview.ogg',1,0); q.sound.pack(); S.sync_mode='AUDIO_SYNC'; S.frame_set(int(12*30))
+        M['pane'].surface_render_method='BLENDED'
     for k,i in enumerate(list(bpy.data.images)):
         if i.users==0: bpy.data.images.remove(i); continue
         if i.source!='FILE' or not i.size[0]: continue
         if i.filepath.endswith('.exr'): i.pack(); continue
-        big=max(i.size); f=min(1,mxs/big); al=i.depth in(32,64) and i.alpha_mode!='NONE' and any(l.from_node.type=='TEX_IMAGE' and l.from_node.image==i and l.from_socket.name=='Alpha' for m in bpy.data.materials if m.node_tree for l in m.node_tree.links)
+        big=max(i.size); f=min(1,(mxs if any(k in i.filepath for k in('walnut','marble','head_color','body_color','scr')) else mxs//2)/big); al=i.depth in(32,64) and i.alpha_mode!='NONE' and any(l.from_node.type=='TEX_IMAGE' and l.from_node.image==i and l.from_socket.name=='Alpha' for m in bpy.data.materials if m.node_tree for l in m.node_tree.links)
         if f<1: i.scale(int(i.size[0]*f),int(i.size[1]*f))
         p=f'{td}/{k}.'+('png' if al else 'jpg'); i.file_format='PNG' if al else 'JPEG'; cs=i.colorspace_settings.name; i.save(filepath=p,quality=88) if not al else i.save(filepath=p)
         if i.packed_file: i.unpack(method='REMOVE')
@@ -330,3 +333,13 @@ if mode=='check':
     for nm in('col','plinth','scb','po','rope'):
         P=sorted((round((o.matrix_world@(sum((Vector(c) for c in o.bound_box),Vector())/8)).x,3),round((o.matrix_world@(sum((Vector(c) for c in o.bound_box),Vector())/8)).y,3)) for o in COL.objects if o.name.split('.')[0]==nm)
         Q=sorted((round(-x,3),y) for x,y in P); print(nm,len(P),'mirror ok' if all(min(abs(x-a)+abs(y-b) for a,b in Q)<.004 for x,y in P) else 'NOT MIRRORED')
+if mode=='depth':
+    cy.use_denoising=False; cy.use_adaptive_sampling=False; cy.max_bounces=0; cy.transparent_max_bounces=16; cy.pixel_filter_type='BOX'; cy.filter_width=.01; vl=S.view_layers[0]; vl.use_pass_position=True; vl.use_pass_normal=False; S.render.image_settings.file_format='OPEN_EXR_MULTILAYER' if hasattr(S.render.image_settings,'media_type')==False else 'OPEN_EXR'
+    try: S.render.image_settings.media_type='MULTI_LAYER_IMAGE'
+    except Exception as e: print(e)
+    S.render.image_settings.file_format='OPEN_EXR_MULTILAYER'; S.render.image_settings.color_depth='32'; render(D+'depth.exr',int(args[1]),int(args[1])//2,1)
+if mode=='probe':
+    S.render.image_settings.color_depth='32'
+    for n,l in dict(arman=(0,1.28,1.5),dana=(.95,.62,1.5),queue=(.92,2.85,1.5),wait=(-.75,2.7,1.5),lounge=(-3.1,-1.6,1.2),door=(2.6,-.45,1.5)).items(): render(D+f'pr_{n}.exr',256,128,int(args[1]),l)
+
+if mode=='final': cy.adaptive_threshold=.012; S.render.threads_mode='FIXED'; S.render.threads=3; render(D+'final.exr',3840,1920,int(args[1]))

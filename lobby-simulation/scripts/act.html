@@ -1,0 +1,84 @@
+<!doctype html><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import {THREE,loadChar} from './lib.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const PI=Math.PI,glsl=String.raw;
+// every visible material is drawn straight into the equirectangular picture, tested against the lobby depth
+const U={uC:{value:new THREE.Vector2()},uS:{value:new THREE.Vector2()},uPD:{value:null},uMir:{value:-99},uTest:{value:1}};
+function pano(m){ const prev=m.onBeforeCompile; m.onBeforeCompile=(s,r)=>{ prev&&prev.call(m,s,r); Object.assign(s.uniforms,U);
+ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec2 uC,uS;uniform float uMir;varying float vDist;varying vec3 vWP;')
+ .replace('#include <project_vertex>',glsl`vec4 mvPosition=vec4(transformed,1.);
+  vec3 wp=(modelMatrix*mvPosition).xyz; vWP=wp; mvPosition=viewMatrix*vec4(wp,1.);
+  vec3 pp=wp; if(uMir>-50.)pp.y=2.*uMir-pp.y; vec3 dd=pp-vec3(0.,1.6,0.); float rr=length(dd); vDist=rr;
+  gl_Position=vec4((vec2(atan(dd.x,-dd.z)/3.14159265,asin(dd.y/rr)/1.57079633)-uC)*uS,rr/20.-1.,1.);`);
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uPD;uniform float uMir,uTest;varying float vDist;varying vec3 vWP;')
+ .replace('#include <clipping_planes_fragment>',glsl`if(uMir>-50.){ if(vWP.y<uMir)discard; } else if(uTest>.5&&vDist>texelFetch(uPD,ivec2(gl_FragCoord.xy),0).r+.012)discard;`); }; m.customProgramCacheKey=()=>'pano'+(m.userData.k||m.name); return m; }
+const R=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:false}); R.setPixelRatio(1); R.toneMapping=THREE.NoToneMapping; R.outputColorSpace=THREE.LinearSRGBColorSpace; R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap; R.autoClear=false;
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.05,30); C.position.set(0,1.6,0); C.updateMatrixWorld(); C.frustumCulled=false;
+const pm=new THREE.PMREMGenerator(R); const KIT=new URLSearchParams(location.search).has('kit'); const gz=async u=>await new Response((await fetch(u)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+const bin=async(u,T=Float32Array)=>new T(KIT?await gz(u+'.gz'):await (await fetch(u)).arrayBuffer());
+const depth=async()=>{ if(!KIT)return bin('plate/dist2x.f32'); const b=new Uint16Array(await gz('plate/dist.u16.gz')),W=7680,H=3840,o=new Float32Array(W*H); for(let y=0;y<H;y++){let a=0;for(let x=0;x<W;x++){a=(a+b[y*W+x])&65535;o[y*W+x]=a/3000;}} return o; };
+const envs={}; async function env(n){ if(envs[n])return envs[n]; const a=await bin('plate/pr_'+n+'.f32'); // flip rows, blender forward (+y) sits in the middle of the picture, three's equirect centre looks to -x... so rotate by a quarter
+  const W=256,H=128,b=new Float32Array(a.length); for(let y=0;y<H;y++)for(let x=0;x<W;x++){const s=((H-1-y)*W+(x+W/4)%W)*4,d=(y*W+x)*4;for(let k=0;k<4;k++)b[d+k]=a[s+k];}
+  const t=new THREE.DataTexture(b,W,H,THREE.RGBAFormat,THREE.FloatType); t.mapping=THREE.EquirectangularReflectionMapping; t.minFilter=t.magFilter=THREE.LinearFilter; t.needsUpdate=true; return envs[n]=pm.fromEquirectangular(t).texture; }
+async function act(n){ if(KIT)return actz(n); const b=await (await fetch('../act/out/'+n+'.act')).arrayBuffer(),hl=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl))); let o=4+hl; const g=(k)=>{const a=new Float32Array(b,o,k);o+=k*4;return a}; h.Q=g(h.n*h.bones.length*4);h.R=g(h.n*7);h.M=g(h.n*h.morphs.length);h.V=g(h.n);return h; }
+async function actz(n){ const b=await gz('../act/out/'+n+'.actz'),hl=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl))); let o=4+hl; const nq=h.n*h.bones.length*4,nm=h.n*h.morphs.length; const q=new Int16Array(b.slice(o,o+nq*2));o+=nq*2; const m=new Uint8Array(b,o,nm);o+=nm; h.R=new Float32Array(b.slice(o,o+h.n*28));o+=h.n*28; h.V=new Float32Array(b.slice(o,o+h.n*4));
+  const st=h.bones.length*4; h.Q=new Float32Array(nq); const c=new Int32Array(st); for(let f=0,i=0;f<h.n;f++)for(let k=0;k<st;k++,i++){c[k]=(c[k]+q[i])<<16>>16;h.Q[i]=c[k]/32767;} h.M=new Float32Array(nm); const d=new Uint8Array(h.morphs.length); for(let f=0,i=0;f<h.n;f++)for(let k=0;k<d.length;k++,i++){d[k]+=m[i];h.M[i]=d[k]/255;} return h; }
+const chars=[],props={}; let cfg,rtA,rtM,rtF,quad,qs,qc,fin,plateT,distT,distO,reg,lights=[];
+const tile=(m)=>m;
+const reg0=c=>c.reg; window.R=R;
+window.setup=async(c)=>{ cfg=c; const W=c.W,H=W/2,ss=c.ss; reg=c.reg; const [x0,y0,w,h]=reg; R.setSize(c.toCanvas?reg0(c)[2]:8,c.toCanvas?reg0(c)[3]:8,false);
+  U.uC.value.set((x0+w/2)/W*2-1,1-(y0+h/2)/H*2); U.uS.value.set(W/w,H/h);
+  // lights: the same ceiling spots as in the lobby scene
+  for(const l of c.lights){ const s=new THREE.SpotLight(new THREE.Color(...l.c),l.i,0,l.a,.75,2); s.position.set(...l.p); s.target.position.set(...(l.t||[l.p[0],0,l.p[2]])); if(l.sh){s.castShadow=true;s.shadow.mapSize.set(l.sh,l.sh);s.shadow.camera.near=.4;s.shadow.camera.far=4.2;s.shadow.bias=-.0006;s.shadow.normalBias=.012;s.shadow.radius=2.2;} S.add(s,s.target); lights.push(s); }
+  for(const a of c.actors){ const A=await act(a.n),ch=await loadChar(A.char); S.add(ch.root); ch.root.updateMatrixWorld(true); const m=ch.mesh; ch.A=A; ch.cfg=a; ch.bl=A.bones.map(n=>ch.bones[n]);
+    // keep only the face shapes this chunk really uses
+    const nm=A.morphs.length,use=[]; for(let k=0;k<nm;k++){let mx=0;for(let f=c.f0;f<c.f1;f++)mx=Math.max(mx,A.M[f*nm+k]);if(mx>.004)use.push(k);} const g=m.geometry; for(const k of['position','normal'])if(g.morphAttributes[k])g.morphAttributes[k]=use.map(i=>g.morphAttributes[k][m.morphTargetDictionary[A.morphs[i]]]); m.morphTargetInfluences=use.map(()=>0); ch.use=use; if(!use.length){g.morphAttributes={};m.morphTargetInfluences=undefined;m.updateMorphTargets=()=>{};}
+    ch.env={}; for(const e of a.env)ch.env[e[1]]=await env(e[1]); for(const x of m.material){x.envMapIntensity=x.name.includes('head')?1.5:1.25;x.envMap=ch.env[a.env[0][1]];x.userData.k=ch.name+x.name;pano(x);if(a.tint)for(const k in a.tint)if(x.name.includes(k))x.color.setRGB(...a.tint[k]);}
+    chars.push(ch); }
+  const gl=new GLTFLoader(); for(const p of c.props||[]){ const D=await bin('../act/out/'+p.n+'.prop'); let o; if(p.glb){ const g=(await gl.loadAsync(p.glb)).scene; g.updateMatrixWorld(true); const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3()),ce=bb.getCenter(new THREE.Vector3()); o=new THREE.Group(); const k=p.h/sz.y; g.scale.multiplyScalar(k); g.position.set(-ce.x*k,-bb.min.y*k,-ce.z*k); const q=new THREE.Group(); q.rotation.y=p.ry||0; q.add(g); o.add(q); }
+      else { const mt=(p.tex||[]).length?await Promise.all([0,1,2,3,4,5].map(async i=>{const u=p.tex[i];const t=u?await new THREE.TextureLoader().loadAsync(u):null;if(t)t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({color:new THREE.Color(...(u?[1,1,1]:p.col)),map:t,roughness:p.rough??.5,metalness:p.metal??0,name:p.n+i})})):new THREE.MeshStandardMaterial({color:new THREE.Color(...p.col),roughness:p.rough??.5,metalness:p.metal??0,name:p.n}); o=new THREE.Mesh(new THREE.BoxGeometry(...p.box),mt); const q=new THREE.Group(); q.add(o); o=q; }
+      const e=await env(p.env||'arman'); o.traverse(x=>{ if(x.isMesh){ x.castShadow=x.receiveShadow=true;x.frustumCulled=false; for(const m of[].concat(x.material)){ if(p.recol&&m.color){const l=m.color.r*.3+m.color.g*.6+m.color.b*.1;if(m.color.g>m.color.r*1.25)m.color.setRGB(l*.25,l*.25,l*.27);if(m.map&&/green/.test(m.name)){m.map=null;m.color.setRGB(.03,.03,.034);}} m.envMap=e; m.userData.k=p.n+m.name; if(!m.userData.p){m.userData.p=1;pano(m);} } } }); S.add(o); props[p.n]={o,D}; }
+  // plate and depth, cropped to the region
+  const im=await new THREE.ImageLoader().loadAsync(c.plate); const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d',{willReadFrequently:true}).drawImage(im,x0,y0,w,h,0,0,w,h); plateT=new THREE.CanvasTexture(cv); plateT.colorSpace=THREE.NoColorSpace; plateT.minFilter=plateT.magFilter=THREE.NearestFilter; plateT.generateMipmaps=false; plateT.flipY=true;
+  const k=7680/(W*ss),D=await depth(); const w2=w*ss,h2=h*ss,d=new Float32Array(w2*h2); for(let y=0;y<h2;y++)for(let x=0;x<w2;x++)d[(h2-1-y)*w2+x]=D[Math.min(3839,Math.floor((y0*ss+y+.5)*k))*7680+Math.min(7679,Math.floor((x0*ss+x+.5)*k))];
+  distT=new THREE.DataTexture(d,w2,h2,THREE.RedFormat,THREE.FloatType); distT.needsUpdate=true; U.uPD.value=distT;
+  const rt=(a,b,t=THREE.HalfFloatType)=>new THREE.WebGLRenderTarget(a,b,{type:t,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true,generateMipmaps:false}); rtA=rt(w2,h2);rtM=rt(w2/2|0,h2/2|0);rtF=rt(w,h,THREE.UnsignedByteType);
+  const n=lights.filter(l=>l.castShadow).length;
+  fin=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{A:{value:rtA.texture},M:{value:rtM.texture},P:{value:plateT},D:{value:distT},r:{value:new THREE.Vector4(x0,y0,w,h)},WH:{value:new THREE.Vector2(W,H)},ss:{value:ss},ev:{value:c.ev??.55},sm:{value:[]},smx:{value:[]},al:{value:lights.map(l=>new THREE.Vector4(l.position.x,l.position.y,l.position.z,l.intensity))},aa:{value:lights.map(l=>l.angle)},si:{value:lights.map((l,i)=>l.castShadow?i:-1).filter(i=>i>=0)},amb:{value:c.amb??.45},fade:{value:1},mir:{value:c.mir||0},dbg:{value:0}},
+   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:glsl`precision highp float;precision highp int;uniform highp sampler2D A,M,P,D;uniform vec4 r;uniform vec2 WH;uniform int ss;uniform float ev,mir;
+   ${n?`uniform highp sampler2D sm[${n}];uniform mat4 smx[${n}];uniform int si[${n}];`:''}
+   uniform vec4 al[${lights.length}];uniform float aa[${lights.length}],amb,fade;
+   float lit(int i,vec3 w){vec3 d=al[i].xyz-w;float r2=dot(d,d);return al[i].w/r2*smoothstep(cos(aa[i]),cos(aa[i]*.25),d.y/sqrt(r2));}
+   out vec4 o; const float PI=3.14159265;
+   vec3 tone(vec3 c){vec3 x=max(c*exp2(ev),0.)*.6;return pow(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.),vec3(1./2.2));}
+   vec3 inv(vec3 y){y=pow(y,vec3(2.2));vec3 a=2.43*y-2.51,b=.59*y-.03,c=.14*y;return (-b-sqrt(max(b*b-4.*a*c,0.)))/(2.*a)/.6*exp2(-ev);}
+   float unpackD(vec4 v){return dot(v,vec4(1.,1./255.,1./65025.,1./16581375.));}
+   void main(){ ivec2 p=ivec2(gl_FragCoord.xy); vec3 bg=texelFetch(P,p,0).rgb; float dist=0.,dm=1e9; vec4 ch=vec4(0.); int nf=0;
+    for(int j=0;j<ss;j++)for(int i=0;i<ss;i++){ivec2 q=p*ss+ivec2(i,j);float d=texelFetch(D,q,0).r;dist+=d;dm=min(dm,d);vec4 c=texelFetch(A,q,0);if(c.a>.5)ch+=vec4(tone(c.rgb),1.);}
+    dist/=float(ss*ss); ch/=float(ss*ss);
+    float lon=((r.x+gl_FragCoord.x)/WH.x*2.-1.)*PI,lat=(.5-(r.y+r.w-gl_FragCoord.y)/WH.y)*PI; vec3 dir=vec3(sin(lon)*cos(lat),sin(lat),-cos(lon)*cos(lat)); vec3 w=vec3(0.,1.6,0.)+dir*dist;
+    float sh=0.;
+    ${n?`if(dist<9.){ float tot=amb; for(int i=0;i<${lights.length};i++)tot+=lit(i,w); for(int i=0;i<${n};i++){ vec4 c=smx[i]*vec4(w,1.); vec3 s=c.xyz/c.w; if(c.w>0.&&s.x>.01&&s.x<.99&&s.y>.01&&s.y<.99){ float a=0.; float px=1./float(textureSize(sm[0],0).x);
+       for(int k=0;k<12;k++){ float t=float(k)*2.39996+fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283,rad=sqrt((float(k)+.5)/12.)*7.*px; vec2 u=s.xy+vec2(cos(t),sin(t))*rad; float z;
+         ${Array.from({length:n},(_,i)=>`${i?'else ':''}if(i==${i})z=unpackD(texture(sm[${i}],u));`).join('')} a+=step(z,s.z-.004); } sh+=lit(si[i],w)/tot*a/12.; } } }`:''}
+    vec3 lin=inv(bg); vec3 b2=lin*(1.-min(sh,.8));
+    // reflection of the people in the polished counter
+    if(mir>.5&&abs(w.y-1.105)<.006&&dist<2.4){ vec4 m=vec4(0.); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec4 c=texelFetch(M,ivec2((gl_FragCoord.xy)*float(ss)/2.)+ivec2(i,j),0);if(c.a>.5)m+=vec4(c.rgb,1.);} m/=9.; float cs=clamp(-dir.y,0.,1.),F=.05+.95*pow(1.-cs,5.); if(m.a>0.){ b2=mix(b2,b2*.45+m.rgb/m.a*F,m.a); } }
+    vec3 outc=(sh>.001||mir>.5)?tone(b2):bg; if(sh<=.001&&mir<=.5)outc=bg; o=vec4((outc*(1.-ch.a)+ch.rgb)*fade,1.); }`});
+  quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),fin); quad.frustumCulled=false; qs=new THREE.Scene(); qs.add(quad); return [w,h,chars.map(c=>c.use.length)]; };
+window.draw=(f)=>{ let any=0;
+  for(const ch of chars){ const A=ch.A,nb=A.bones.length,vis=A.V[f]>.5; ch.root.visible=vis; if(!vis)continue; any=1; for(let k=0;k<nb;k++)ch.bl[k].quaternion.fromArray(A.Q,(f*nb+k)*4);
+    // hips carry the whole placement
+    const o=f*7; ch.root.scale.setScalar(.01); ch.root.position.set(0,0,0); const b=ch.bones.Bip01; b.position.set(A.R[o]*100,A.R[o+1]*100,A.R[o+2]*100); b.quaternion.set(A.R[o+3],A.R[o+4],A.R[o+5],A.R[o+6]);
+    const nm=A.morphs.length; ch.use.forEach((k,i)=>ch.mesh.morphTargetInfluences[i]=A.M[f*nm+k]);
+    let e=ch.cfg.env[0][1]; for(const x of ch.cfg.env)if(f>=x[0])e=x[1]; for(const m of ch.mesh.material)if(m.envMap!==ch.env[e])m.envMap=ch.env[e]; }
+  for(const k in props){const{o,D}=props[k],i=f*8;o.visible=D[i+7]>.5;if(o.visible){any=1;o.position.set(D[i],D[i+1],D[i+2]);o.quaternion.set(D[i+3],D[i+4],D[i+5],D[i+6]);}}
+  S.updateMatrixWorld(true); R.shadowMap.autoUpdate=true; U.uMir.value=-99; R.setRenderTarget(rtA); R.setClearColor(0,0); R.clear(); R.render(S,C); R.shadowMap.autoUpdate=false;
+  if(cfg.mir){ const sv=U.uC.value; U.uMir.value=1.105; for(const ch of chars)for(const m of ch.mesh.material)m.side=THREE.DoubleSide; R.setRenderTarget(rtM); R.clear(); R.render(S,C); U.uMir.value=-99; }
+  const sl=lights.filter(l=>l.castShadow); fin.uniforms.sm.value=sl.map(l=>l.shadow.map.texture); fin.uniforms.smx.value=sl.map(l=>l.shadow.matrix); 
+  if(cfg.fade){const x=Math.min(1,Math.max(0,(f/30-cfg.fade[0])/(cfg.fade[1]-cfg.fade[0])));fin.uniforms.fade.value=1-x*x*(3-2*x);}
+  if(cfg.toCanvas){R.setRenderTarget(null);R.render(qs,C);}else{R.setRenderTarget(rtF); R.render(qs,C);} return any; };
+window.shot=async(f,url)=>{ window.draw(f); const w=reg[2],h=reg[3],b=window.buf??=new Uint8Array(w*h*4); R.readRenderTargetPixels(rtF,0,0,w,h,b); await fetch(url,{method:'POST',body:b}); };
+window.err=()=>{const g=R.getContext();return g.getError()}; window.ready=1; if(new URLSearchParams(location.search).has('movie'))import('./movie.js');
+</script>
