@@ -13,13 +13,24 @@ IN THE VR HEADSET (Meta Quest 3)
 - If the page does not open, run "4 Allow VR headset.bat" once and choose Yes.
 - Touch a card with your finger, or pinch at it from a distance. Controllers work too.
 
-THE STORY
+CHOOSING A CASE
+The first page shows two cases with pictures. Both have the two ways to play, the real AI with a key, and the feedback.
+The key is entered once and works in both.
+
+CASE 1, "Тіркеудің кешігуі" (evening 21:30)
 - Guest 1, Arman: his room is not ready. Three answers. If he stays angry, he leaves the hotel;
   otherwise he takes his suitcase and waits in the lounge.
 - Guest 2, Erlan: he chose the hotel for its pool, and today the pool is closed. Dana tells the student.
   Two answers. An honest and fair student keeps him; a lie makes him leave at once.
 - Guest 3, a worried woman: her sister does not answer the phone, and she asks for the room number.
   Two answers. The number must not be told; kind words and real help calm her, coldness makes her leave.
+
+CASE 2, "Жоғалған сақина" (morning 09:30) - a draft, the texts wait for approval
+- Madina's gold ring, the only thing left of her mother, vanished from her room. She blames Gulnar, the housekeeper.
+- Six questions: calm the guest, do not blame anyone without proof, hear Gulnar, look for the ring fairly,
+  give it back kindly, and make up for the hurt.
+- Three endings: the women make peace; the guest leaves in a hurry; the guest says she will complain.
+- In free talk Madina, Gulnar and Dana answer with recorded lines; the student may ask about the ring, the room or the police.
 
 TWO WAYS TO PLAY
 - Cards: the student picks one of three answers at each question. No internet and no AI.
