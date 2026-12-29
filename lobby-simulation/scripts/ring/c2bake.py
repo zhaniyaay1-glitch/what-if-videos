@@ -122,7 +122,7 @@ M.fk(); take={}
 for n in('r5a','r5b','r5c'):
     x=LN[n]-.25; take[n]=x; hold=n=='r5a'; w=env(t,x-.6,en(n)+.3 if hold else x+.75,.5,.3 if hold else .6)*(t<en(n)); tg=rest+np.array([-.02,.075,-.085]); up=M.P[:,M.i['Spine2']]+st.front(M)*.24+st.side(M)*.06+[0,-.06,0]; b=sm5((t-x-.08)/.6)[:,None]; M.reach('L',tg*(1-b)+up*b,w,np.array([.15,-.55,.8]),np.array([0,-.9,-.3]),pole=(.7,-.7,0),pw=.6); M.curl('L',.62,w,'1234')
 # after a kind answer the ring stays at her heart, the other hand over it
-M.fk(); x=LN['r5a']+.75; w=env(t,x,en('r5a')+.3,.7,.3)*(t<en('r5a')); c=M.P[:,M.i['L_Hand']]; M.reach('R',c+st.front(M)*.035+st.side(M)*-.075+[0,-.03,0],w,st.side(M)+[0,.30,0],-st.front(M),pole=(-.5,-1,0),pw=.6,flat=.5); M.fk()
+M.fk(); x=LN['r5a']+.75; w=env(t,x,en('r5a')+.3,.7,.3)*(t<en('r5a')); c=M.P[:,M.i['L_Hand']]; M.reach('R',c+st.front(M)*.085+st.side(M)*-.05+[0,.005,0],w,st.side(M)*.9+[0,.42,0]+st.front(M)*.10,-st.front(M),pole=(-.5,-1,.35),pw=.6,flat=.5); M.fk()
 TIPS=['Hand']+[f'Finger{i}{j}' for i in range(5) for j in('','1','2')]
 def clear(A,boxes,back,rounds=3):   # no finger inside a box (x0,x1,z0,z1,top): the hand goes up or back, whichever is shorter
     for r in range(rounds):
