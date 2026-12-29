@@ -16,5 +16,5 @@ for w in sys.argv[1:]:
         out=Image.new('RGB',(3840,1920)); [out.paste(Image.fromarray(pic(f'extra{i}')),(1920*(i%2),960*(i//2))) for i in range(4)]; out.save(O+'extra.webp',quality=86,method=5); print('extra',out.size)
     if w=='back': P=[pic(f'back{k}') for k in(0,2,1)]; im=Image.fromarray(np.concatenate(P)); im.save(O+'back.webp',quality=86,method=5); print('back',im.size)
     if w=='room':
-        j=json.load(open(E+'room.json')); j['plate']='data/ring/plate.webp'; j['front']['url']='data/ring/front.webp'; j['back']['url']='data/ring/back.webp'; j['extraPic']='data/ring/extra.webp'; json.dump(j,open(O+'room.json','w')); print(j)
+        j=json.load(open(E+'room.json')); j['plate']='data/ring/plate.webp'; j['front']['url']='data/ring/front.webp'; j['back']['url']='data/ring/back.webp'; j['extraPic']='data/ring/extra.webp'; j['tint']='data/ring/room_c.gz'; json.dump(j,open(O+'room.json','w')); print(j)
 print({f:round(os.path.getsize(O+f)/1e6,2) for f in sorted(os.listdir(O)) if f.split('.')[0] in('front','plate','extra','back')})
