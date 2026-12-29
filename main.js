@@ -5,7 +5,7 @@ const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performanc
 const S=new THREE.Scene(); S.background=new THREE.Color(0x0b0806); const cam=new THREE.PerspectiveCamera(62,1,.05,40); cam.position.set(0,1.6,0); cam.rotation.order='YXZ'; cam.rotation.x=-.12;
 const size=()=>{if(R.xr.isPresenting)return;R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?78:62;cam.updateProjectionMatrix();}; addEventListener('resize',size); size();
 // which case is played: the page address says it (?case=...); without it this is the first one
-const CASE='checkin';let story=null;
+const CASE=P.get('case')||'checkin';let story=null;
 const G={person:{},props:{},log:[],mood:0,busy:false}; window.G=G; G.cam=cam;G.R=R;G.S=S;
 // the lamps around the desk, as in the film
 const H=3.27,col=new THREE.Color(1,.88,.73); for(const [x,y,p,a] of [[.5,1.45,42,76],[-.5,1.45,42,76],[1.35,1.05,40,76],[-1.35,1.05,40,76],[.72,-.45,60,95],[3.6,2.2,70,88],[-3.6,2.2,70,88],[-3,-2.4,70,88]]){const l=new THREE.SpotLight(col,p/4/Math.PI,0,a/2*Math.PI/180,.75,2);l.position.set(x,H,-y);l.target.position.set(x,0,-y);S.add(l,l.target);}

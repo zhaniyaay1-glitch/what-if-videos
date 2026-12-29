@@ -17,8 +17,9 @@ button{font:inherit;font-weight:600;padding:14px 22px;border:0;border-radius:10p
 #back{display:inline-block;color:#e3bd74;margin:0 0 14px;font-size:16px}
 </style></head><body>
 <main id="menu" hidden><div><h1>Кейсті таңдаңыз</h1><p>Сіз қонақүйдің қабылдау бөлімінде жұмыс істейсіз. Әр кейсте карточкамен де, өз сөзіңізбен де (AI) жауап бере аласыз.</p>
-<div class="cases"><a class="case" data-case="checkin" href="?case=checkin"><img src="case1.webp" width="960" height="540" alt="Кешкі лобби, ренжіген қонақ Арман"><div><h2>Тіркеудің кешігуі</h2><p class="when">Кешкі 21:30</p><p>Бөлме дайын емес, ал кезекте үш қонақ тұр.</p></div></a></div></div></main>
-<div id="m" hidden><div id="b"><h1 id="name">Тіркеудің кешігуі</h1><p id="t">Сіз қонақүйдің қабылдау бөлімінде жұмыс істейсіз. Қонақ сұрақ қойғанда, жауап карточкасын қолыңызбен таңдаңыз.</p>
+<div class="cases"><a class="case" data-case="checkin" href="?case=checkin"><img src="case1.webp" width="960" height="540" alt="Кешкі лобби, ренжіген қонақ Арман"><div><h2>Тіркеудің кешігуі</h2><p class="when">Кешкі 21:30</p><p>Бөлме дайын емес, ал кезекте үш қонақ тұр.</p></div></a>
+<a class="case" data-case="ring" href="?case=ring"><img src="case2.webp" width="960" height="540" alt="Таңғы лобби, Мадина мен Гүлнар"><div><h2>Жоғалған сақина</h2><p class="when">Таңғы 09:30</p><p>Қонақтың қымбат сақинасы жоғалды, ал кінә тазалаушыға тағылды.</p></div></a></div></div></main>
+<div id="m" hidden><div id="b"><a id="back" href="./">← Басқа кейс</a><h1 id="name">Тіркеудің кешігуі</h1><p id="t">Сіз қонақүйдің қабылдау бөлімінде жұмыс істейсіз. Қонақ сұрақ қойғанда, жауап карточкасын қолыңызбен таңдаңыз.</p>
 <section id="fb" hidden></section>
 <label id="l">Қатысушы коды<input id="code" autocomplete="off" maxlength="24"></label>
 <fieldset id="mode"><legend>Ойын түрі</legend><label><input type="radio" name="mode" value="cards" checked> Карточкамен жауап беру</label><label id="fl"><input type="radio" name="mode" value="free" disabled> Еркін сөйлесу (AI)</label></fieldset>
@@ -26,7 +27,7 @@ button{font:inherit;font-weight:600;padding:14px 22px;border:0;border-radius:10p
 <button id="vr" disabled>VR-да бастау</button><button id="pc" class="s" disabled>Экранда бастау</button><button id="csv" class="s" hidden>Нәтижені жүктеу (CSV)</button><p id="s">Жүктелуде…</p><details id="setup" hidden><summary>AI баптаулары</summary><p id="ai"></p><form id="kf"><label>API кілті<input id="key" type="password" autocomplete="off" placeholder="sk-ant-…"></label><button class="s">Сақтау</button></form><label id="kfl" style="display:inline-block;margin:.6em .6em 0 0;padding:.7em 1.1em;border-radius:8px;background:#3a2a1f;cursor:pointer">Кілтті файлдан алу <input type="file" id="keyfile" accept=".txt,text/plain" hidden></label><button id="keydel" class="s" hidden>Кілтті өшіру</button></details></div></div>
 <form id="say" hidden><input id="sayt" aria-label="Жауабыңыз" placeholder="Жауабыңызды жазыңыз" autocomplete="off"><button>Айту</button></form>
 <script type="module">
-const p=new URLSearchParams(location.search),c='checkin',$=i=>document.getElementById(i),url=x=>{const q=new URLSearchParams(p);x?q.set('case',x):q.delete('case');return './'+(q.size?'?'+q:'');};
-const NAME={checkin:'Тіркеудің кешігуі'};
-if(NAME[c]){$('name').textContent=document.title=NAME[c];$('m').hidden=false;import('./main.js');}else{for(const a of document.querySelectorAll('.case'))a.href=url(a.dataset.case);$('menu').hidden=false;window.ok=1;}
+const p=new URLSearchParams(location.search),c=p.get('case'),$=i=>document.getElementById(i),url=x=>{const q=new URLSearchParams(p);x?q.set('case',x):q.delete('case');return './'+(q.size?'?'+q:'');};
+const NAME={checkin:'Тіркеудің кешігуі',ring:'Жоғалған сақина'};
+if(NAME[c]){$('name').textContent=document.title=NAME[c];$('back').href=url('');$('m').hidden=false;import('./main.js');}else{for(const a of document.querySelectorAll('.case'))a.href=url(a.dataset.case);$('menu').hidden=false;window.ok=1;}
 </script></body></html>
