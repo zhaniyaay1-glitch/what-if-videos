@@ -1,8 +1,8 @@
 # how open to the light every point of a body is (mouth, nostrils, ears, under the collar): 0 closed .. 255 open
 import bpy
 import json,struct,numpy as np,sys; from mathutils.bvhtree import BVHTree; from mathutils import Vector
-D='/home/user/work/game/web/data/'; rs=np.random.RandomState(0); N=48; u=rs.rand(N,2); z=1-2*u[:,0]; r=np.sqrt(1-z*z); S=np.stack([r*np.cos(6.2832*u[:,1]),r*np.sin(6.2832*u[:,1]),z],1)
-for n in('arman','dana','q1','q2','prev'):
+D=sys.argv[2] if len(sys.argv)>2 else '/home/user/work/game/web/data/'; rs=np.random.RandomState(0); N=48; u=rs.rand(N,2); z=1-2*u[:,0]; r=np.sqrt(1-z*z); S=np.stack([r*np.cos(6.2832*u[:,1]),r*np.sin(6.2832*u[:,1]),z],1)
+for n in(sys.argv[1].split(',') if len(sys.argv)>1 else('arman','dana','q1','q2','prev')):
     b=open(D+n+'.chr','rb').read(); hl=struct.unpack('<I',b[:4])[0]; h=json.loads(b[4:4+hl]); o=4+hl; g=lambda k,t:np.frombuffer(b,t,h['attrs'][k][1],o+h['attrs'][k][0]); P=g('position','<f4').reshape(-1,3).astype(float); I=g('index','<u2').reshape(-1,3); Nn=g('normal','i1').reshape(-1,4)[:,:3]/127.
     keep=[m for m,c in zip(h['mats'],h['groups']) for _ in range(c//3)]; solid=np.array(['opacity' not in m for m in keep]); size=np.ptp(P,axis=0).max(); R=size*.16; T=BVHTree.FromPolygons([Vector(p) for p in P],[tuple(int(x) for x in t) for t in I[solid]]); ao=np.zeros(len(P))
     for i,(p,nn) in enumerate(zip(P,Nn)):

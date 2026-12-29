@@ -1,8 +1,8 @@
 import * as local from './local.js';
 // free talk: listens to the player, sends the words to the program on the computer, plays the character's answer
 const K=new URLSearchParams(location.search).get('k')||''; const api=(p,o)=>fetch('/api/'+p+(p.includes('?')?'&':'?')+'k='+encodeURIComponent(K),o);
-let far=true; // is there a program on a computer behind this page? if not, the browser does everything itself
-export async function health(){try{const r=await api('health');if(r.ok)return await r.json();}catch(_){}far=false;await local.data();return local.state();}
+let far=true,only=false; export const browserOnly=()=>{far=false;only=true;}; // is there a program on a computer behind this page? if not, the browser does everything itself
+export async function health(){if(!only)try{const r=await api('health');if(r.ok)return await r.json();}catch(_){}far=false;await local.data();return local.state();}
 export const alone=()=>!far;
 export async function saveKey(key){if(!far)return local.setKey(key);const r=await api('key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});return r.json();}
 export class Ears{ // microphone with a simple "is somebody talking" check

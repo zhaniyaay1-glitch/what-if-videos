@@ -23,7 +23,7 @@ export function rules(log){const W={},extra=[];for(const l of log)if(l.type=='an
   const q=C[0]??B[0];return{score,good:good.slice(0,3),bad:bad.slice(0,3),advice:q?T[q][3]:extra.length?'Ашуланған қонақпен де сабырлы болыңыз.':'Осылай жалғастырыңыз!',by:'rules'};}
 // the talk as plain text, for the AI
 export function script(log,Q){const o=[];for(const l of log){if(l.type=='talk'&&!l.q)o.push((l.heard!==undefined?`Student: «${l.heard||'(silence)'}»\n`:'')+`${{arman:'Арман',dana:'Дана',q2:'Ерлан',q1:'Woman'}[l.who]}: «${l.say}»`);else if(l.type=='answer'){const q=Q.find(x=>x.id==l.q),t=q.options.find(x=>x.id==l.choice);o.push(`Question ${l.q}. Student: «${l.heard||t.text}» (way ${l.choice})`);}else if(l.type=='ending')o.push(`Guest ${l.guest}: ${l.ending}`);}return o.join('\n');}
-const tidy=a=>{const L=x=>(Array.isArray(x)?x:[]).map(t=>String(t).trim()).filter(Boolean).slice(0,3);const n=Math.round(+a.score);return n>=1&&n<=10&&typeof a.advice=='string'?{score:n,good:L(a.good),bad:L(a.bad),advice:a.advice.trim(),by:'ai'}:null;};
+export const tidy=a=>{const L=x=>(Array.isArray(x)?x:[]).map(t=>String(t).trim()).filter(Boolean).slice(0,3);const n=Math.round(+a.score);return n>=1&&n<=10&&typeof a.advice=='string'?{score:n,good:L(a.good),bad:L(a.bad),advice:a.advice.trim(),by:'ai'}:null;};
 // ask: how to reach the AI (the program on the computer, or this browser itself); null: rules only
 export async function feedback(log,Q,ask){await data();const r=rules(log);if(!r||!ask)return r;try{const a=await Promise.race([ask(script(log,Q)),new Promise((_,n)=>setTimeout(()=>n(new Error('too slow')),20000))]);return tidy(a)||r;}catch(e){console.warn('feedback:',e.message);return r;}}
 // the panel after the game

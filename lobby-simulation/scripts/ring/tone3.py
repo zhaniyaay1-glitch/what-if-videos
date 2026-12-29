@@ -1,0 +1,2 @@
+import OpenEXR,numpy as np,sys; from PIL import Image
+f=OpenEXR.File(sys.argv[1]); c={k:v.pixels for q in f.parts for k,v in q.channels.items()}; a=c.get('RGB',c.get('RGBA')); a=np.maximum(a[...,:3].astype(np.float32),0); g=float(sys.argv[3]) if len(sys.argv)>3 else .55; x=a*2**g*.6; y=np.clip((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0,1)**(1/2.2)*255; Image.fromarray(y.astype(np.uint8)).save(sys.argv[2],quality=92); print(a.shape,'middle brightness',np.median(y).round(0))
