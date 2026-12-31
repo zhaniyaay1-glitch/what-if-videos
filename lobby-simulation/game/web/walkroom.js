@@ -2,8 +2,8 @@
 import * as THREE from 'three'; import {gz} from './people.js';
 const V3=THREE.Vector3;
 export async function loadWalk(R,home,cfg,room){ // home: the room seen from the desk (its uniforms are shared), room: the file of the case
-  const J=await(await fetch('data/walk/walk.json')).json(),D='data/walk/',K=cfg.dir,places=[[0,1.6,0],...J.places],N=places.length,pics=[room.plate,...J.places.map((_,i)=>`${D}${K}/w${i}.webp`)],deps=['data/depth0.gz',...J.places.map((_,i)=>`${D}d${i}.gz`)];
-  const wk=new Worker(new URL('./walk.worker.js',import.meta.url)),ask={};let id=0,dead=false;wk.onmessage=({data:m})=>{const a=ask[m.id];if(!a||dead)return;if(m.error){delete ask[m.id];a.no(new Error(m.error));}else a.got(m);};
+  const J=await(await fetch('data/walk/walk.json')).json(),D='data/walk/',K=cfg.dir,places=[[0,1.6,0],...J.places],N=places.length,pics=[room.plate,...J.places.map((_,i)=>`${D}${K}/w${i}.webp`)],deps=['data/depth0.gz',...J.places.map((_,i)=>`${D}d${i}.gz`)],soft=[D+'sh.webp',...J.places.map((_,i)=>`${D}s${i}.webp`)],file=i=>Object.fromEntries([['pic',pics],['dep',deps],['soft',soft]].map(([k,l])=>[k,new URL(l[i],document.baseURI).href]));
+  const wk=new Worker(new URL('./walk.worker.js?2',import.meta.url)),ask={};let id=0,dead=false;wk.onmessage=({data:m})=>{const a=ask[m.id];if(!a||dead)return;if(m.error){delete ask[m.id];a.no(new Error(m.error));}else a.got(m);};
   const job=(m,part)=>new Promise((yes,no)=>{const k=++id;ask[k]={no,got:x=>{if(part&&!part(x))return;delete ask[k];yes(x);}};wk.postMessage({...m,id:k});});
   const gl=R.getContext(),P=R.properties,made=[];
   // textures are filled piece by piece, a little in every frame
@@ -13,10 +13,11 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
   // the model
   const [{buf:b},tint]=await Promise.all([job({do:'mesh',url:new URL(D+'mesh.gz',document.baseURI).href}),gz(`${D}${K}/c.gz`).catch(()=>null)]),h=new DataView(b),nv=h.getUint32(0,true),ni=h.getUint32(4,true),nc=h.getUint32(8,true),tab=new Float32Array(b,12,nc*6);let o=12+nc*24;const q=new Int16Array(b,o,nv*3),pos=new Float32Array(nv*3);for(let k=0;k<3;k++){let a=0;for(let i=0;i<nv;i++){a=(a+q[k*nv+i])<<16>>16;pos[i*3+k]=a/3000;}}o+=nv*6+(nv%2?2:0);const di=new Int32Array(b,o,ni),I=new Uint32Array(ni);{let a=0;for(let i=0;i<ni;i++)I[i]=a+=di[i];}
   const own=new Uint8Array(nv*3).fill(90);if(tint){const t=new Uint8Array(tint);for(let k=0;k<3;k++){let a=0;for(let i=0;i<nv;i++)own[i*3+k]=a=(a+t[k*nv+i])&255;}}
-  const U=home.material.uniforms,u={door:U.door,lift:U.lift,mixv:U.mixv,fade:U.fade,P0:U.P0,P2:U.P2,F:U.F,low:{value:low},lowD:{value:lowD},HA:{value:slot[0].c},DA:{value:slot[0].d},HB:{value:slot[1].c},DB:{value:slot[1].d},ia:{value:0},ib:{value:0},sa:{value:0},sb:{value:0},wb:{value:0},C:{value:places.map(p=>new V3(...p))}};
-  const see=(X)=>`vec4 see${X}(vec3 w){vec3 v=w-C[i${X.toLowerCase()}];float L=length(v);v/=L;vec2 u=uvo(v);vec2 d;vec3 c;if(s${X.toLowerCase()}<.999){d=texture(lowD,vec3(u,float(i${X.toLowerCase()}))).rg;c=texture(low,vec3(u,float(i${X.toLowerCase()}))).rgb;}if(s${X.toLowerCase()}>.001){d=texture2D(D${X},u).rg;vec3 k=texture2D(H${X},u).rgb;if(i${X.toLowerCase()}==0&&u.x>F.x&&u.x<F.z&&u.y>F.y&&u.y<F.w)k=texture2D(P2,(u-F.xy)/(F.zw-F.xy)).rgb;c=mix(c,k,s${X.toLowerCase()});}return vec4(c,sure(v,L,d,.012)*open_(v));}`;
+  const out=await new THREE.TextureLoader().loadAsync(`${D}${K}/street.webp`);out.colorSpace=THREE.NoColorSpace;out.generateMipmaps=false;out.minFilter=out.magFilter=THREE.LinearFilter;out.flipY=false;R.initTexture(out);
+  const U=home.material.uniforms,u={door:U.door,lift:U.lift,mixv:U.mixv,fade:U.fade,P0:U.P0,P2:U.P2,F:U.F,low:{value:low},lowD:{value:lowD},HA:{value:slot[0].c},DA:{value:slot[0].d},HB:{value:slot[1].c},DB:{value:slot[1].d},ia:{value:0},ib:{value:0},sa:{value:0},sb:{value:0},wb:{value:0},street:{value:out},C:{value:places.map(p=>new V3(...p))}};
+  const see=(X)=>`vec4 see${X}(vec3 w){vec3 v=w-C[i${X.toLowerCase()}];float L=length(v);v/=L;vec2 u=uvo(v);vec2 d;vec4 c;ivec2 e=ivec2(u*vec2(1919.99,959.99));if(s${X.toLowerCase()}<.999){d=texture(lowD,vec3(u,float(i${X.toLowerCase()}))).rg;c=texture(low,vec3(u,float(i${X.toLowerCase()})));}if(s${X.toLowerCase()}>.001){d=texture2D(D${X},u).rg;vec4 k=texture2D(H${X},u);if(i${X.toLowerCase()}==0&&u.x>F.x&&u.x<F.z&&u.y>F.y&&u.y<F.w)k.rgb=texture2D(P2,(u-F.xy)/(F.zw-F.xy)).rgb;c=mix(c,k,s${X.toLowerCase()});}return vec4(c.rgb,sure(v,L,d,.012)*open_(v)*beside(texelFetch(low,ivec3(e,i${X.toLowerCase()}),0).a,C[i${X.toLowerCase()}]));}`;
   const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:u,defines:{N},vertexShader:'attribute vec3 tint;varying vec3 w,own;void main(){w=position;own=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`precision highp float;precision highp int;precision highp sampler2DArray;varying vec3 w,own;uniform sampler2DArray low,lowD;uniform sampler2D HA,DA,HB,DB,P2;uniform vec4 F;uniform int ia,ib;uniform float sa,sb,wb,fade,door,lift,mixv;uniform vec3 C[N];vec3 nn;float cv,leaf;
+   fragmentShader:`precision highp float;precision highp int;precision highp sampler2DArray;varying vec3 w,own;uniform sampler2DArray low,lowD;uniform sampler2D HA,DA,HB,DB,P2;uniform vec4 F;uniform int ia,ib;uniform float sa,sb,wb,fade,door,lift,mixv;uniform vec3 C[N];uniform sampler2D street;vec3 nn;float cv,leaf,level;
    vec2 uvo(vec3 d){return vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989);}
    // how near the same flat surface may come within a few points of a picture; anything nearer is another thing in front of it
    float same(vec3 d,float l){float c=abs(dot(nn,d));return l/(1.+.0085*min(sqrt(max(0.,1.-c*c))/max(c,.02),14.))-.015;}
@@ -25,6 +26,16 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
    // a picture taken almost along a surface shows it smeared: 0 when the student looks at it much more directly
    // ... and 0 from behind: a thin board has another side. Leaves look alike from both sides
    float open_(vec3 v){float c=dot(nn,v);return c<0.&&leaf<.5?0.:1.-smoothstep(2.5,6.,cv/max(abs(c),.001));}
+   // the glass of the entrance: the street is far away, the same picture for every place; the lobby is reflected in the glass, more when seen from the side
+   vec3 light(vec3 y){y=pow(y,vec3(2.2));vec3 a=2.51-2.43*y,b=.03-.59*y;return (sqrt(b*b+.56*a*y)-b)/(2.*a);}
+   vec3 glass(vec3 w,vec3 vd){vec3 s=light(texture2D(street,vec2(atan(vd.x,-vd.z)*.31830989+.5,.5-asin(clamp(vd.y,-1.,1.))*.31830989)).rgb),r=vec3(vd.xy,abs(vd.z));
+     float c=max(cv,.02),g=sqrt(1.3104+c*c),a=(g-c)/(g+c),b=(c*(g+c)-1.)/(c*(g-c)+1.),f=.5*a*a*(1.+b*b);
+     vec3 t=(vec3(r.x>0.?7.:-7.,r.y>0.?3.4:0.,1.7)-w)/(r+vec3(r.x>0.?1e-4:-1e-4,r.y>0.?1e-4:-1e-4,1e-4));vec3 v=normalize(w+r*min(min(t.x,t.y),t.z)-C[2]);
+     vec3 x=s*(1.-f)+light(texture(low,vec3(uvo(v),2.)).rgb)*f;return pow(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.),vec3(1./2.2));}
+   // beside the edge of something nearer a picture fades out, the more the farther the student is from its place: no outlines of leaves and posts on shiny surfaces
+   // the same number tells level surfaces from the others: the foot of a post does not belong on the floor behind it
+   float side(float a){float q=floor(a*255.+.5);return level>0.&&q<83.?0.:mod(q,84.)*.0125+.05;}
+   float beside(float a,vec3 c){return mix(1.,side(a),smoothstep(.02,.25,distance(cameraPosition,c)));}
    ${see('A')}${see('B')}
    void main(){
 #ifdef OPEN
@@ -36,19 +47,21 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
 #ifdef OPEN
  if(door>.002&&w.z<-8.40&&w.z>-8.66&&abs(w.x)<.965&&w.y<2.235&&w.y>.02)discard;
 #endif
-    nn=normalize(cross(dFdx(w),dFdy(w)));vec3 vd=normalize(w-cameraPosition);cv=dot(nn,vd);if(cv<0.){cv=-cv;nn=-nn;}leaf=step(own.r*1.04,own.g);vec4 a=seeA(w),b=vec4(0.);if(wb>.001||a.a<.996)b=seeB(w);
-    float p=(1.-wb)*a.a+wb*(1.-b.a)*a.a,q=wb*b.a+(1.-wb)*(1.-a.a)*b.a,r=1.-p-q;vec3 c=a.rgb*p+b.rgb*q;
-    if(r>.004){vec3 s=vec3(0.),t=own;float g=0.,best=9.;for(int i=0;i<N;i++){vec3 v=w-C[i];float L=length(v);v/=L;vec2 u=uvo(v),d=texture(lowD,vec3(u,float(i))).rg;float k=sure(v,L,d,.015),f=1.-dot(v,vd)+.02*L;vec3 x=texture(low,vec3(u,float(i))).rgb;if(k>.01){k*=(open_(v)+.00002)/((f+.03)*(f+.03));s+=x*k;g+=k;}else if(L<d.r*1.03+.05&&d.g>L*.8&&dot(nn,v)>0.){float e=1.-d.g/L;if(e<best){best=e;t=x;}}}
-      c+=r*(g>1e-7?s/g:p+q>.5?c/(p+q):mix(t,own,smoothstep(.0,.2,best)));}
+    nn=normalize(cross(dFdx(w),dFdy(w)));vec3 vd=normalize(w-cameraPosition);cv=dot(nn,vd);if(cv<0.){cv=-cv;nn=-nn;}
+    if(abs(w.z+8.56)<.012&&abs(nn.z)>.9&&abs(w.x)<2.&&w.y>.05&&w.y<2.8){gl_FragColor=vec4(glass(w,vd)*fade,1.);return;}
+    leaf=step(own.r*1.04,own.g);level=abs(nn.y)>.99?1.:-1.;vec4 a=seeA(w),b=vec4(0.);if(wb>.001||a.a<.996)b=seeB(w);
+    float p=(1.-wb)*a.a+wb*(1.-b.a)*a.a,q=wb*b.a+(1.-wb)*(1.-a.a)*b.a;vec3 c=a.rgb*p+b.rgb*q;
+    float z=p+q,few=1.-smoothstep(.05,.3,z);if(few<.996)c/=max(z,.004);if(few>.004){vec3 s=vec3(0.),t=own;float g=0.,best=9.;for(int i=0;i<N;i++){vec3 v=w-C[i];float L=length(v);v/=L;vec2 u=uvo(v),d=texture(lowD,vec3(u,float(i))).rg;float k=sure(v,L,d,.015),f=1.-dot(v,vd)+.02*L;vec3 x=texture(low,vec3(u,float(i))).rgb;float xa=side(texelFetch(low,ivec3(ivec2(u*vec2(1919.99,959.99)),i),0).a);if(k>.01){k*=(open_(v)*xa+.00002)/((f+.03)*(f+.03));s+=x*k;g+=k;}else if(xa>.01&&L<d.r*1.03+.05&&d.g>L*.8&&dot(nn,v)>0.){float e=1.-d.g/L;if(e<best){best=e;t=x;}}}
+      c=mix(few<.996?c:vec3(0.),g>1e-7?s/g:mix(t,own,smoothstep(.0,.2,best)),few);}
     gl_FragColor=vec4(c*fade,1.);}`});
   const m2=m.clone();m2.uniforms=m.uniforms;m2.defines={N,OPEN:1,...(room.lift?{LIFT:1}:{})};
   const A=new THREE.BufferAttribute(pos,3),T=new THREE.BufferAttribute(own,3,true),X=new THREE.BufferAttribute(I,1),group=new THREE.Group(),parts=[];for(let i=0;i<nc;i++){const [s,n,x,y,z,r]=tab.subarray(i*6,i*6+6),g=new THREE.BufferGeometry();g.setAttribute('position',A);g.setAttribute('tint',T);g.setIndex(X);g.setDrawRange(s,n);g.boundingSphere=new THREE.Sphere(new V3(x,y,z),r);const e=new THREE.Mesh(g,m);e.position.set(0,0,0);e.renderOrder=1;e.userData={mid:new V3(x,y,z),r};parts.push(e);group.add(e);}
   group.visible=false;
   // small pictures first: with them one can already walk
   const lost=new Set(),near=places.map((p,i)=>[Math.hypot(p[0],p[2]),i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-  const small=(async()=>{for(const i of near){let x=null;for(let k=0;k<2&&!x&&!dead;k++)x=await job({do:'low',pic:new URL(pics[i],document.baseURI).href,dep:new URL(deps[i],document.baseURI).href}).catch(()=>null);if(dead)return;if(!x){lost.add(i);if(N-lost.size<(globalThis.walkLeast||9))throw new Error('pictures are missing');continue;}const c=new Uint8Array(x.pic),H=240;for(let y=0;y<960;y+=H)await put(low,0,y,i,1920,H,gl.RGBA,gl.UNSIGNED_BYTE,c.subarray(y*7680,(y+H)*7680));await put(lowD,0,0,i,960,480,gl.RG,gl.HALF_FLOAT,new Uint16Array(x.dep));W.got++;}
+  const small=(async()=>{for(const i of near){let x=null;for(let k=0;k<2&&!x&&!dead;k++)x=await job({do:'low',...file(i)}).catch(()=>null);if(dead)return;if(!x){lost.add(i);if(N-lost.size<(globalThis.walkLeast||9))throw new Error('pictures are missing');continue;}const c=new Uint8Array(x.pic),H=240;for(let y=0;y<960;y+=H)await put(low,0,y,i,1920,H,gl.RGBA,gl.UNSIGNED_BYTE,c.subarray(y*7680,(y+H)*7680));await put(lowD,0,0,i,960,480,gl.RG,gl.HALF_FLOAT,new Uint16Array(x.dep));W.got++;}
     await R.compileAsync(group,new THREE.PerspectiveCamera()).catch(()=>{});W.ready=true;})();
-  async function sharp(s,i){s.of=i;s.s=0;s.ready=false;const n=++s.job;try{let chain=Promise.resolve();await job({do:'high',pic:new URL(pics[i],document.baseURI).href,dep:new URL(deps[i],document.baseURI).href},x=>{if(s.job!==n||dead)return!!x.last;chain=x.dep?put(s.d,0,0,null,1920,960,gl.RG,gl.HALF_FLOAT,new Uint16Array(x.dep)):put(s.c,0,x.y,null,3840,x.h,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(x.pic));return!!x.last;});await chain;if(s.job===n)s.ready=true;}catch(e){console.warn('walk:',e.message);if(s.job===n)s.of=-1;}}
+  async function sharp(s,i){s.of=i;s.s=0;s.ready=false;const n=++s.job;try{let chain=Promise.resolve();await job({do:'high',...file(i)},x=>{if(s.job!==n||dead)return!!x.last;chain=x.dep?put(s.d,0,0,null,1920,960,gl.RG,gl.HALF_FLOAT,new Uint16Array(x.dep)):put(s.c,0,x.y,null,3840,x.h,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(x.pic));return!!x.last;});await chain;if(s.job===n)s.ready=true;}catch(e){console.warn('walk:',e.message);if(s.job===n)s.of=-1;}}
   const W={group,warm:0,mats:[m,m2],pump(){queue.shift()?.();},wear(mix){const M=mix||U.door.value>.002||U.lift.value>.002?m2:m;for(const e of parts)e.material=M;},
     // both looks are prepared once in small, long before the first step
     warming(on){if(on){group.visible=true;for(const e of parts)e.visible=false;for(const[i,M]of[[0,m],[1,m2]]){const e=parts[i];e.visible=true;e.material=M;e.frustumCulled=false;e.userData.full??=e.geometry.drawRange.count;e.geometry.setDrawRange(e.geometry.drawRange.start,3);}}else for(const e of parts){e.visible=true;e.frustumCulled=true;if(e.userData.full)e.geometry.setDrawRange(e.geometry.drawRange.start,e.userData.full);}},
@@ -63,5 +76,5 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
       this.wear(false);
       // near cells first
       for(const e of parts)e.renderOrder=1+Math.max(0,e.userData.mid.distanceTo(eye)-e.userData.r)*.001;},
-    end(){dead=true;wk.terminate();for(const t of made)gl.deleteTexture(t);for(const e of parts)e.geometry.dispose();m.dispose();m2.dispose();}};
+    end(){dead=true;wk.terminate();for(const t of made)gl.deleteTexture(t);out.dispose();for(const e of parts)e.geometry.dispose();m.dispose();m2.dispose();}};
   return W;}
