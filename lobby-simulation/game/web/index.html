@@ -18,7 +18,8 @@ button{font:inherit;font-weight:600;padding:14px 22px;border:0;border-radius:10p
 </style></head><body>
 <main id="menu" hidden><div><h1>Кейсті таңдаңыз</h1><p>Сіз қонақүйдің қабылдау бөлімінде жұмыс істейсіз. Әр кейсте карточкамен де, өз сөзіңізбен де (AI) жауап бере аласыз.</p>
 <div class="cases"><a class="case" data-case="checkin" href="?case=checkin"><img src="case1.webp" width="960" height="540" alt="Кешкі лобби, ренжіген қонақ Арман"><div><h2>Тіркеудің кешігуі</h2><p class="when">Кешкі 21:30</p><p>Бөлме дайын емес, ал кезекте үш қонақ тұр.</p></div></a>
-<a class="case" data-case="ring" href="?case=ring"><img src="case2.webp" width="960" height="540" alt="Таңғы лобби, Мадина мен Гүлнар"><div><h2>Жоғалған сақина</h2><p class="when">Таңғы 09:30</p><p>Қонақтың қымбат сақинасы жоғалды, ал кінә тазалаушыға тағылды.</p></div></a></div></div></main>
+<a class="case" data-case="ring" href="?case=ring"><img src="case2.webp" width="960" height="540" alt="Таңғы лобби, Мадина мен Гүлнар"><div><h2>Жоғалған сақина</h2><p class="when">Таңғы 09:30</p><p>Қонақтың қымбат сақинасы жоғалды, ал кінә тазалаушыға тағылды.</p></div></a>
+<a class="case" data-case="noise" href="?case=noise"><img src="case3.webp" width="960" height="540" alt="Түнгі лобби, Асхат пен Нұрлан"><div><h2>Түнгі шу</h2><p class="when">Түнгі 00:30</p><p>Көрші бөлмедегі той әкеге баласын ұйықтатуға кедергі болып тұр.</p></div></a></div></div></main>
 <div id="m" hidden><div id="b"><a id="back" href="./">← Басқа кейс</a><h1 id="name">Тіркеудің кешігуі</h1><p id="t">Сіз қонақүйдің қабылдау бөлімінде жұмыс істейсіз. Қонақ сұрақ қойғанда, жауап карточкасын қолыңызбен таңдаңыз.</p>
 <section id="fb" hidden></section>
 <label id="l">Қатысушы коды<input id="code" autocomplete="off" maxlength="24"></label>
@@ -28,6 +29,6 @@ button{font:inherit;font-weight:600;padding:14px 22px;border:0;border-radius:10p
 <form id="say" hidden><input id="sayt" aria-label="Жауабыңыз" placeholder="Жауабыңызды жазыңыз" autocomplete="off"><button>Айту</button></form>
 <script type="module">
 const p=new URLSearchParams(location.search),c=p.get('case'),$=i=>document.getElementById(i),url=x=>{const q=new URLSearchParams(p);x?q.set('case',x):q.delete('case');return './'+(q.size?'?'+q:'');};
-const NAME={checkin:'Тіркеудің кешігуі',ring:'Жоғалған сақина'};
+const NAME={checkin:'Тіркеудің кешігуі',ring:'Жоғалған сақина',noise:'Түнгі шу'};
 if(NAME[c]){$('name').textContent=document.title=NAME[c];$('back').href=url('');$('m').hidden=false;import('./main.js');}else{for(const a of document.querySelectorAll('.case'))a.href=url(a.dataset.case);$('menu').hidden=false;window.ok=1;}
 </script></body></html>

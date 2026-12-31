@@ -28,7 +28,7 @@ M['portoro']=tmat('portoro',X+'st_marble_038_basecolor.jpg',1.5,r=(.09,.09),gain
 M['plaster']=tmat('plaster',P+'beige_wall_001_diff.jpg',1.1,P+'beige_wall_001_nor_gl.jpg',P+'beige_wall_001_rough.jpg',tint=(1.0,1.0,1.02),gain=1.42,sat=.62,r=(.7,.9),nstr=.35)
 M['drape']=tmat('drape',P+'velour_velvet_diff.jpg',.9,P+'velour_velvet_nor_gl.jpg',None,sat=0,tint=(.62,.50,.38),gain=1.0,r=(.8,.8),sheen=.4,g='Z'); M['staffc']=tmat('staffc',X+'acg_carpet_011_basecolor.jpg',.8,sat=.12,tint=(.33,.32,.33),r=(.95,.95),g='X'); M['ropev']=mat('ropev',(.10,.008,.014),.7,sheen=.05); M['exitm']=mat('exit2',(.004,.03,.012),.5,emit=(.01,.34,.10),es=1.0)
 M['steel']=mat('steel',(.62,.60,.57),.30,1); M['gold']=mat('gold',(.78,.60,.36),.22,1); M['off']=mat('off',(.88,.87,.84),.6); M['halo']=mat('halo',emit=(1,.76,.48),es=10); M['ring']=mat('ring',emit=(1,.83,.62),es=13); M['linen']=mat('linen',emit=(1,.74,.46),es=3.0); M['alab']=mat('alab',emit=(1,.80,.56),es=5.5)
-M['scA']=mat('scA',emit=(1,1,1),es=1.05,img='scrA_m.png' if os.environ.get('MORNING') else 'scrA.png',rough=.25); M['scB']=mat('scB',emit=(1,1,1),es=1.05,img='scrB_m.png' if os.environ.get('MORNING') else 'scrB.png',rough=.25)
+M['scA']=mat('scA',emit=(1,1,1),es=1.05,img='scrA_m.png' if os.environ.get('MORNING') else 'scrA_n.png' if os.environ.get('NIGHT') else 'scrA.png',rough=.25); M['scB']=mat('scB',emit=(1,1,1),es=1.05,img='scrB_m.png' if os.environ.get('MORNING') else 'scrB_n.png' if os.environ.get('NIGHT') else 'scrB.png',rough=.25)
 for k in range(3): M[f'bc{k}']=mat(f'bc{k}',rough=.3,img=f'broc{k}.png')
 def sheer():
     m=bpy.data.materials.new('sheer'); m.use_nodes=True; n,l=m.node_tree.nodes,m.node_tree.links; o=n['Material Output']; a=n.new('ShaderNodeBsdfTransparent'); b=n.new('ShaderNodeBsdfTranslucent'); c=n.new('ShaderNodeBsdfDiffuse'); b.inputs[0].default_value=c.inputs[0].default_value=(.86,.83,.77,1)
@@ -205,7 +205,7 @@ for i in range(13): x=-.585+i*.0;
 box('mp',-.57,2.02,-1.54,-1.485,.90,2.92,'crema',.004); box('bpt',-.59,2.04,-1.54,-1.50,2.92,H,'walnut',.003); box('bpb',-.59,2.04,-1.54,-1.50,0,.92,'walnut',.003); band_=[box('hl',-.585,2.035,-1.53,-1.515,2.915,2.935,'halo')]
 rot_text('ҚАБЫЛДАУ',.725,-1.45,2.02,.25,'gold',math.pi,.014,sp=1.12); box('und',.30,1.15,-1.485,-1.478,1.76,1.768,'gold')
 put(ABO+'B07B8PXTVL.glb' if False else ABO+'B075HR7KY9.glb',-1.55,-1.27,z=.90,h=.32)
-ck=mat('clockf',rough=.35,img='clock.png'); 
+ck=mat('clockf',rough=.35,img='clock_n.png' if os.environ.get('NIGHT') else 'clock.png'); 
 def disc(cx,cy,cz,R,mt):
     N=64; me=bpy.data.meshes.new('disc'); me.from_pydata([(cx+R*math.cos(2*math.pi*i/N),cy,cz+R*math.sin(2*math.pi*i/N)) for i in range(N)],[],[tuple(range(N))]); uv=me.uv_layers.new(name='UVMap')
     for li,lp in enumerate(me.loops): c=me.vertices[lp.vertex_index].co; uv.data[li].uv=((-(c.x-cx))/(2*R)*.98+.5,(c.z-cz)/(2*R)*.98+.5)
@@ -301,6 +301,19 @@ if os.environ.get('MORNING'):   # daylight: sun through the windows on the left,
     def sky(y,z,sy,sz,x,p,rot): l=bpy.data.lights.new('sky','AREA'); l.shape='RECTANGLE'; l.size=sy; l.size_y=sz; l.energy=p; l.color=(.86,.93,1); o=bpy.data.objects.new('sky',l); o.location=(x,y,z); o.rotation_euler=rot; COL.objects.link(o); o.visible_camera=False; o.visible_glossy=False
     sky(-1.75,1.6,5.2,2.5,-6.6,190,(0,-math.pi/2,0)); sky(0,0,3.9,2.7,0,0,(0,0,0)) if 0 else None
     dl=bpy.data.lights.new('sky2','AREA'); dl.shape='RECTANGLE'; dl.size=3.9; dl.size_y=2.6; dl.energy=150; dl.color=(.86,.93,1); do=bpy.data.objects.new('sky2',dl); do.location=(0,8.35,1.4); do.rotation_euler=(-math.pi/2,0,0); COL.objects.link(do); do.visible_camera=False; do.visible_glossy=False
+if os.environ.get('NIGHT'):   # half past midnight: the ceiling light is turned down, table and wall lamps stay, a little blue comes in from the street
+    G_=lambda k,d: float(os.environ.get(k,d))
+    for k,q in dict(cove=G_('COVE',.16),down=.35,ring=G_('RING',.30),halo=.35,alab=G_('ALAB',.55),linen=1.05,shade=1.0,scA=.52,scB=.52,led=.8).items():
+        for x in M[k].node_tree.nodes:
+            if x.type=='BSDF_PRINCIPLED': x.inputs['Emission Strength'].default_value*=q
+            if x.type=='EMISSION': x.inputs['Strength'].default_value*=q
+    for o in bpy.data.objects:
+        if o.type!='LIGHT': continue
+        x,y=o.location.x,o.location.y; desk=abs(x)<2.6 and -.8<y<1.8; t=o.data.type
+        o.data.energy*=(.95 if desk else .20) if t=='SPOT' else G_('AREA',.13) if t=='AREA' else 1.
+        if t=='SPOT' and not desk: o.data.color=(1,.80,.58)
+    def moon(loc,rot,a,b,p): l=bpy.data.lights.new('moon','AREA'); l.shape='RECTANGLE'; l.size=a; l.size_y=b; l.energy=p; l.color=(.42,.60,1); o=bpy.data.objects.new('moon',l); o.location=loc; o.rotation_euler=rot; COL.objects.link(o); o.visible_camera=False; o.visible_glossy=False
+    moon((-6.6,-1.75,1.6),(0,-math.pi/2,0),5.2,2.5,G_('MOON',26)); moon((0,8.35,1.4),(-math.pi/2,0,0),3.9,2.6,G_('MOON',26)*.9)
 def render(path,wd,h,spp,loc=(0,0,1.6)): cam.location=loc; S.render.resolution_x=wd; S.render.resolution_y=h; cy.samples=spp; S.render.filepath=path; bpy.ops.render.render(write_still=True)
 if mode=='prev': S.render.threads_mode='FIXED'; S.render.threads=4; render(D+(args[2] if len(args)>2 else 'prev2.exr'),1280,640,int(args[1]))
 if mode=='views':
@@ -393,8 +406,28 @@ if mode in('behind','behinddepth'):
         S.render.image_settings.file_format='OPEN_EXR_MULTILAYER'; S.render.image_settings.color_depth='32'
     for k in map(int,args[2].split(',')) if len(args)>2 else (0,1): hide(k); render(D+f"{'back' if mode=='behind' else 'backd'}{k}.exr",3200,1600,int(args[1]))
 
-if mode=='morning':   # every picture of the case, one after the other; what exists already is skipped
-    import time as _t; O=W+'lobby/m/'; os.makedirs(O,exist_ok=True); S.render.threads_mode='FIXED'; S.render.threads=4; r=S.render
+if mode=='lift':   # the lift with its doors open, seen from the same place: only the part of the full circle around it, twice as sharp as the full picture
+    for o in list(bpy.data.objects):
+        q=o.name.split('.')[0]
+        if q=='ld': bpy.data.objects.remove(o)
+    for o in list(bpy.data.objects):   # the dark panel behind the doors gets a hole
+        if o.name.split('.')[0]=='lb': bpy.data.objects.remove(o)
+    box('lb2',7.10,7.2,2.7,3.02,0,2.45,'portoro');box('lb2',7.10,7.2,4.38,4.7,0,2.45,'portoro');box('lb2',7.10,7.2,3.02,4.38,2.2,2.45,'portoro')
+    X0,X1,Y0,Y1,Z=7.2,8.75,2.95,4.45,2.32
+    box('lc',X0,X1,Y0-.03,Y0,0,Z,'walnut');box('lc',X0,X1,Y1,Y1+.03,0,Z,'walnut');box('lc',X1,X1+.03,Y0,Y1,0,Z,'walnut');box('lc',X0-.1,X1,Y0,Y1,-.03,.004,'portoro');box('lc',X0,X1,Y0,Y1,Z,Z+.03,'ceil')
+    box('lcs',X1-.012,X1,Y0+.12,Y1-.12,.95,2.05,'steel',.003); box('lch',X1-.07,X1-.045,Y0+.15,Y1-.15,.86,.89,'gold',.004)   # a steel panel and a handrail on the back wall
+    for y in(Y0+.04,Y1-.04): box('lch',X0+.15,X1-.1,min(y,y+(.03 if y<3.5 else -.03)),max(y,y+(.03 if y<3.5 else -.03)),.86,.89,'gold',.004)
+    box('lsk',X1-.014,X1,Y0,Y1,0,.10,'steel');box('lsk',X0,X1,Y0,Y0+.014,0,.10,'steel');box('lsk',X0,X1,Y1-.014,Y1,0,.10,'steel'); box('sill2',7.03,7.2,3.02,4.38,-.004,.006,'steel')
+    for o in bpy.data.objects:   # what stands between the student and the lift is left out of this picture (its light and shadow stay)
+        if o.type=='MESH' and max((o.matrix_world@Vector(c)).x for c in o.bound_box)<7.02 and min((o.matrix_world@Vector(c)).x for c in o.bound_box)>.5: o.visible_camera=False
+    for n in('w','sk'):
+        for o in bpy.data.objects:
+            if o.name.split('.')[0]==n: b=[o.matrix_world@Vector(c) for c in o.bound_box]; o.visible_camera=not(min(v.x for v in b)>2.5 and max(v.y for v in b)<2.6)
+    ld=bpy.data.lights.new('cab','AREA'); ld.shape='RECTANGLE'; ld.size=1.0; ld.size_y=.9; ld.energy=float(os.environ.get('CAB','26')); ld.color=(1,.90,.76); lo=bpy.data.objects.new('cab',ld); S.collection.objects.link(lo); lo.location=((X0+X1)/2,(Y0+Y1)/2,Z-.02)
+    r=S.render; r.use_border=True; r.use_crop_to_border=True; b=(.650,.698,.430,.537); r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=b; S.render.threads_mode='FIXED'; S.render.threads=4; cy.adaptive_threshold=.012; O=W+('lobby/n/' if os.environ.get('NIGHT') else D); render(O+'lift.exr',int(args[2]) if len(args)>2 else 7680,int(args[2])//2 if len(args)>2 else 3840,int(args[1])); print('LIFT DONE',flush=True)
+
+if mode in('morning','night'):   # every picture of the case, one after the other; what exists already is skipped
+    import time as _t; O=W+('lobby/n/' if mode=='night' else 'lobby/m/'); os.makedirs(O,exist_ok=True); S.render.threads_mode='FIXED'; S.render.threads=4; r=S.render
     def one(name,fn):
         if os.path.exists(O+name+'.exr'): print('have',name,flush=True); return
         t=_t.time(); fn(O+name+'_part.exr'); os.replace(O+name+'_part.exr',O+name+'.exr'); print('done',name,round((_t.time()-t)/60,1),'min',flush=True)

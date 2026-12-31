@@ -73,6 +73,7 @@ NOTES={1:['Қонақтың қайғысын түсініп, бірге ізде
  5:['Сақинаны кінәламай, жылы сөзбен қайтардыңыз.','Ақыл айтудың орнына, қонақпен бірге қуаныңыз.','Қонақты ұялттыңыз. Затын қайтарғанда кінәламаңыз.','Затты қайтарғанда жылы сөз айтыңыз.'],
  6:['Гүлнар апайдан кешірім сұрадыңыз.','Гүлнар апай кешірім күтті, бірақ оны естімеді.','Оның ренішін елемедіңіз. Қызметкерді де қорғау керек.','Жазықсыз айыпталған адамнан міндетті түрде кешірім сұраңыз.']}
 D=dict(lines=LINES,plain=[''.join(chr(k) for k in r.PLAIN),''.join(chr(v) for v in r.PLAIN.values())],ways={str(q):[[w,W(x)] for w,x in v] for q,v in WAYS.items()},topics=[dict(id=t,words=W(x),lines=k,stages=[int(c) for c in g]) for t,x,k,g in TOPICS],only={str(q):v for q,v in ONLY.items()},notes={str(k):v for k,v in NOTES.items()},
+ names=dict(madina='Мадина',gulnar='Гүлнар',dana='Дана'),silent={str(q):'b12' if q in(3,6) else 'a18' for q in QS},lost={str(q):'b11' if q in(3,6) else 'a17' for q in QS},rude=['a10','a15','b10'],low=[2,3,4],order=[3,2,4,6,1,5],best=[2,3,4,6,1,5],ending=dict(many=3,bad=[['5C']],good=['5A','6A'],most=2,spoil=[]),
  q=[dict(id=i,options=[dict(id=o[0],mood={'A':-1,'B':0,'C':1}[o[0]],text=o[1],react=o[3],say=o[5]) for o in QS[i][1]]) for i in QS],
  ai=dict(scene=SCENE+"\n".join(f"{k} ({v['who']}): {v['text']}" for k,v in LINES.items() if k[0] in'abcr'),stage={str(k):v for k,v in STAGE.items()},feedback=FEEDBACK))
 bad=[(t,k,g) for t,_,ks,g in TOPICS for k in ks for g in g if k not in ONLY[int(g)]]; print('topic lines outside their stage:',bad)
