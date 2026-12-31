@@ -16,14 +16,15 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
   const U=home.material.uniforms,u={door:U.door,lift:U.lift,mixv:U.mixv,fade:U.fade,P0:U.P0,P2:U.P2,F:U.F,low:{value:low},lowD:{value:lowD},HA:{value:slot[0].c},DA:{value:slot[0].d},HB:{value:slot[1].c},DB:{value:slot[1].d},ia:{value:0},ib:{value:0},sa:{value:0},sb:{value:0},wb:{value:0},C:{value:places.map(p=>new V3(...p))}};
   const see=(X)=>`vec4 see${X}(vec3 w){vec3 v=w-C[i${X.toLowerCase()}];float L=length(v);v/=L;vec2 u=uvo(v);vec2 d;vec3 c;if(s${X.toLowerCase()}<.999){d=texture(lowD,vec3(u,float(i${X.toLowerCase()}))).rg;c=texture(low,vec3(u,float(i${X.toLowerCase()}))).rgb;}if(s${X.toLowerCase()}>.001){d=texture2D(D${X},u).rg;vec3 k=texture2D(H${X},u).rgb;if(i${X.toLowerCase()}==0&&u.x>F.x&&u.x<F.z&&u.y>F.y&&u.y<F.w)k=texture2D(P2,(u-F.xy)/(F.zw-F.xy)).rgb;c=mix(c,k,s${X.toLowerCase()});}return vec4(c,sure(v,L,d,.012)*open_(v));}`;
   const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:u,defines:{N},vertexShader:'attribute vec3 tint;varying vec3 w,own;void main(){w=position;own=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`precision highp float;precision highp int;precision highp sampler2DArray;varying vec3 w,own;uniform sampler2DArray low,lowD;uniform sampler2D HA,DA,HB,DB,P2;uniform vec4 F;uniform int ia,ib;uniform float sa,sb,wb,fade,door,lift,mixv;uniform vec3 C[N];vec3 nn;float cv;
+   fragmentShader:`precision highp float;precision highp int;precision highp sampler2DArray;varying vec3 w,own;uniform sampler2DArray low,lowD;uniform sampler2D HA,DA,HB,DB,P2;uniform vec4 F;uniform int ia,ib;uniform float sa,sb,wb,fade,door,lift,mixv;uniform vec3 C[N];vec3 nn;float cv,leaf;
    vec2 uvo(vec3 d){return vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989);}
    // how near the same flat surface may come within a few points of a picture; anything nearer is another thing in front of it
    float same(vec3 d,float l){float c=abs(dot(nn,d));return l/(1.+.0085*min(sqrt(max(0.,1.-c*c))/max(c,.02),14.))-.015;}
    // may this place be taken from this picture? 1: it is seen there cleanly
    float sure(vec3 v,float L,vec2 d,float t){return L<d.r*(1.+t)+.02?smoothstep(.90,.97,d.g/max(same(v,L),.05)):0.;}
    // a picture taken almost along a surface shows it smeared: 0 when the student looks at it much more directly
-   float open_(vec3 v){return 1.-smoothstep(2.5,6.,cv/max(abs(dot(nn,v)),.001));}
+   // ... and 0 from behind: a thin board has another side. Leaves look alike from both sides
+   float open_(vec3 v){float c=dot(nn,v);return c<0.&&leaf<.5?0.:1.-smoothstep(2.5,6.,cv/max(abs(c),.001));}
    ${see('A')}${see('B')}
    void main(){
 #ifdef OPEN
@@ -35,10 +36,10 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
 #ifdef OPEN
  if(door>.002&&w.z<-8.40&&w.z>-8.66&&abs(w.x)<.965&&w.y<2.235&&w.y>.02)discard;
 #endif
-    nn=normalize(cross(dFdx(w),dFdy(w)));vec3 vd=normalize(w-cameraPosition);cv=abs(dot(nn,vd));vec4 a=seeA(w),b=vec4(0.);if(wb>.001||a.a<.996)b=seeB(w);
+    nn=normalize(cross(dFdx(w),dFdy(w)));vec3 vd=normalize(w-cameraPosition);cv=dot(nn,vd);if(cv<0.){cv=-cv;nn=-nn;}leaf=step(own.r*1.04,own.g);vec4 a=seeA(w),b=vec4(0.);if(wb>.001||a.a<.996)b=seeB(w);
     float p=(1.-wb)*a.a+wb*(1.-b.a)*a.a,q=wb*b.a+(1.-wb)*(1.-a.a)*b.a,r=1.-p-q;vec3 c=a.rgb*p+b.rgb*q;
-    if(r>.004){vec3 s=vec3(0.),t=own;float g=0.,best=9.;for(int i=0;i<N;i++){vec3 v=w-C[i];float L=length(v);v/=L;vec2 u=uvo(v),d=texture(lowD,vec3(u,float(i))).rg;float k=sure(v,L,d,.015),f=1.-dot(v,vd)+.02*L;vec3 x=texture(low,vec3(u,float(i))).rgb;if(k>.01){k*=(open_(v)+.002)/((f+.03)*(f+.03));s+=x*k;g+=k;}else if(L<d.r*1.03+.05&&d.g>L*.8){float e=1.-d.g/L;if(e<best){best=e;t=x;}}}
-      c+=r*(g>.001?s/g:p+q>.5?c/(p+q):mix(t,own,smoothstep(.0,.2,best)));}
+    if(r>.004){vec3 s=vec3(0.),t=own;float g=0.,best=9.;for(int i=0;i<N;i++){vec3 v=w-C[i];float L=length(v);v/=L;vec2 u=uvo(v),d=texture(lowD,vec3(u,float(i))).rg;float k=sure(v,L,d,.015),f=1.-dot(v,vd)+.02*L;vec3 x=texture(low,vec3(u,float(i))).rgb;if(k>.01){k*=(open_(v)+.00002)/((f+.03)*(f+.03));s+=x*k;g+=k;}else if(L<d.r*1.03+.05&&d.g>L*.8&&dot(nn,v)>0.){float e=1.-d.g/L;if(e<best){best=e;t=x;}}}
+      c+=r*(g>1e-7?s/g:p+q>.5?c/(p+q):mix(t,own,smoothstep(.0,.2,best)));}
     gl_FragColor=vec4(c*fade,1.);}`});
   const m2=m.clone();m2.uniforms=m.uniforms;m2.defines={N,OPEN:1,...(room.lift?{LIFT:1}:{})};
   const A=new THREE.BufferAttribute(pos,3),T=new THREE.BufferAttribute(own,3,true),X=new THREE.BufferAttribute(I,1),group=new THREE.Group(),parts=[];for(let i=0;i<nc;i++){const [s,n,x,y,z,r]=tab.subarray(i*6,i*6+6),g=new THREE.BufferGeometry();g.setAttribute('position',A);g.setAttribute('tint',T);g.setIndex(X);g.setDrawRange(s,n);g.boundingSphere=new THREE.Sphere(new V3(x,y,z),r);const e=new THREE.Mesh(g,m);e.position.set(0,0,0);e.renderOrder=1;e.userData={mid:new V3(x,y,z),r};parts.push(e);group.add(e);}
