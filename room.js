@@ -16,9 +16,9 @@ export async function loadRoom(cfg){const b=await gz('data/room2.bin.gz'),d=new 
       for(let y=0;y<hh;y++){const y0=Math.max(0,y-1)*w,y1=y*w,y2=Math.min(hh-1,y+1)*w;for(let x=0;x<w;x++){const l=(x+w-1)%w,k=(x+1)%w,q=at(x,y)*2;o[q]=HF[tc[y1+x]];o[q+1]=HF[((td[y0+l]+td[y0+x]+td[y0+k]+td[y1+l]+td[y1+x]*2+td[y1+k]+td[y2+l]+td[y2+x]+td[y2+k])/10)|0];}}}
     const t=new THREE.DataTexture(o,W,H,THREE.RGFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};
   const n=cfg.extra?cfg.extra.length:0;const bk=cfg.back;const [P0,D0,P1,D1,P2,P3,D3]=await Promise.all([pic(cfg.plate),dep('data/depth0.gz',1920,960,1,1,3),n?pic(cfg.extraPic||'data/extra.webp'):null,n?dep('data/extra_d.gz',1920,960,2,2,1):null,cfg.front?pic(cfg.front.url):null,bk?pic(bk.url):null,bk?dep('data/back_d.gz',...bk.size,1,3,1):null]);
-  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{door:{value:0},lift:{value:0},P0:{value:P0},D0:{value:D0},P1:{value:P1},D1:{value:D1},P2:{value:P2},P3:{value:P3},D3:{value:D3},B:{value:bk?new THREE.Vector4(...bk.uv):new THREE.Vector4(9,9,9,9)},C:{value:(cfg.extra||[]).map(c=>new THREE.Vector3(...c))},F:{value:cfg.front?new THREE.Vector4(...cfg.front.uv):new THREE.Vector4(9,9,9,9)},fade:{value:1}},
+  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{door:{value:0},lift:{value:0},mixv:{value:0},P0:{value:P0},D0:{value:D0},P1:{value:P1},D1:{value:D1},P2:{value:P2},P3:{value:P3},D3:{value:D3},B:{value:bk?new THREE.Vector4(...bk.uv):new THREE.Vector4(9,9,9,9)},C:{value:(cfg.extra||[]).map(c=>new THREE.Vector3(...c))},F:{value:cfg.front?new THREE.Vector4(...cfg.front.uv):new THREE.Vector4(9,9,9,9)},fade:{value:1}},
    vertexShader:'attribute vec3 tint;varying vec3 w,own;void main(){w=position;own=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`precision highp float;varying vec3 w,own;uniform sampler2D P0,D0,P1,D1,P2,P3,D3;uniform vec4 F,B;uniform float fade,door,lift;${n?`uniform vec3 C[${n}];`:''}
+   fragmentShader:`precision highp float;varying vec3 w,own;uniform sampler2D P0,D0,P1,D1,P2,P3,D3;uniform vec4 F,B;uniform float fade,door,lift,mixv;${n?`uniform vec3 C[${n}];`:''}
    vec2 uvo(vec3 d){return vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989);}
    vec3 dirOf(vec2 u){float p=(u.x-.5)*6.2831853,t=(.5-u.y)*3.14159265;return vec3(sin(p)*cos(t),sin(t),-cos(p)*cos(t));}
    vec3 main0(vec2 u){if(u.x>F.x&&u.x<F.z&&u.y>F.y&&u.y<F.w)return texture2D(P2,(u-F.xy)/(F.zw-F.xy)).rgb;return texture2D(P0,u).rgb;}
@@ -28,6 +28,9 @@ export async function loadRoom(cfg){const b=await gz('data/room2.bin.gz'),d=new 
    float mx(vec2 s){vec3 t=texture2D(P3,s).rgb;return max(t.r,max(t.g,t.b));}
    float pit(vec2 s,vec3 t){float m=max(t.r,max(t.g,t.b));if(m>.55)return 0.;const vec2 o=vec2(.0016,.0012);m=min(m,min(min(mx(s+vec2(o.x,0.)),mx(s-vec2(o.x,0.))),min(mx(s+vec2(0.,o.y)),mx(s-vec2(0.,o.y)))));return 1.-smoothstep(.02,.055,m);}
    void main(){nn=normalize(cross(dFdx(w),dFdy(w)));
+#ifdef OPEN
+ if(mixv>0.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<mixv)discard; /* walking away from the desk: the pictures from other places take over */
+#endif
 #ifdef LIFT
  if(lift>.002&&w.x>7.035&&w.x<7.25&&w.z<-3.02&&w.z>-4.38&&w.y<2.2&&w.y>.012)discard;
 #endif
@@ -64,5 +67,5 @@ export async function loadRoom(cfg){const b=await gz('data/room2.bin.gz'),d=new 
     cab.push(new THREE.Mesh(geo(walls),new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{PL:{value:PL},L:{value:LF},fade:U.fade},vertexShader:'varying vec3 o;void main(){o=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'precision highp float;varying vec3 o;uniform sampler2D PL;uniform vec4 L;uniform float fade;void main(){vec3 d=normalize(o-vec3(0.,1.6,0.));vec2 u=vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989);gl_FragColor=vec4(texture2D(PL,clamp((u-L.xy)/(L.zw-L.xy),.004,.996)).rgb*fade,1.);}'})));
     for(const [a,b,s] of[[A,3.7,1],[3.7,B1,-1]])cab.push(new THREE.Mesh(geo(q([X0,a,.012],[X0,b,.012],[X0,b,T],[X0,a,T])),new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{lift:U.lift,P0:U.P0,P2:U.P2,F:U.F,fade:U.fade},vertexShader:`uniform float lift;varying vec3 o,p;void main(){o=position;p=position;p.z+=${s.toFixed(1)}*lift*.655;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:`precision highp float;varying vec3 o,p;${pic1}void main(){if(p.z>-3.02||p.z<-4.38)discard;gl_FragColor=vec4(look(o)*fade,1.);}`})));
     for(const c of cab){c.frustumCulled=false;c.visible=false;mesh.add(c);}}
-  const wear=()=>{mesh.material=U.door.value>.002||U.lift.value>.002?m2:m;};
+  const wear=()=>{mesh.material=U.door.value>.002||U.lift.value>.002||U.mixv.value>0?m2:m;},all=g.index.count;mesh.userData.wear=wear;mesh.userData.hide=x=>g.setDrawRange(0,x?0:all);
   mesh.userData.open=v=>{U.door.value=v;wear();for(const c of gate)c.visible=v>.002;};mesh.userData.lift=v=>{if(!cab.length)return;U.lift.value=v;wear();for(const c of cab)c.visible=v>.002;};return mesh;}

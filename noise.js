@@ -4,6 +4,7 @@ const here={dana:q=>q<3||q>5,askhat:q=>q<3||q>4,nurlan:q=>q>2};let party=null; /
 const loud=(K,v,s=1.5)=>party?.g?.gain.setTargetAtTime(v,K.sound.now,s/3);
 const NOISE={id:'noise',title:'Түнгі шу',ends:{eg:'the neighbours shake hands, the party goes to the hall',em:'the family leaves the hotel',eb:'a quarrel, security is called'},walkers:['askhat','nurlan'],
   people:[['askhat','arman'],['nurlan','queue'],['dana','dana',{body:'data/'}]],sounds:['party'],
+  help:{1:{line:'h31'},2:{line:'h32'},3:{line:'h33',late:true},4:{line:'h34'},5:{line:'h35'},6:{line:'h36'}},
   pose(n,q,kind,who){if(!here[n](q))return'off';if(kind=='talk'&&n==who)return n!='dana'&&(q==2||q==4||q==5)?'talk1':'talk0';if(kind=='think'&&n==((q==3||q==4||q==6)?'nurlan':'askhat'))return'think';return n=='dana'?(kind=='talk'?'listen0':'idle'):n=='askhat'&&q>1||n=='nurlan'&&q>3?'listen1':'listen0';},
   // the lift opens for Нұрлан; the time line says when
   props({G},{P,first,marks}){const f=(P.nurlan?.f??0)/30,M=marks(),ss=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x)),v=P.nurlan?.seg&&P.nurlan.f<first()?ss((f-M.lift_open)/1.3)*(1-ss((f-M.lift_close)/1.6)):0;G.room.userData.lift(v);},
