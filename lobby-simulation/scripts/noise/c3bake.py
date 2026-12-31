@@ -42,7 +42,8 @@ def loud(keys):
 def letters(keys): return [(A_(k)['text'][i],LN[k]+a,LN[k]+b) for k in keys for i,a,b in A_(k)['ch']]
 said=lambda n:[k for k in LN if WHO[k]==n]
 def nods(L): return sum(a*np.sin(np.pi*np.clip((t-t0)/d,0,1))**2*np.cos(2*np.pi*(t-t0)/d*n) if n else a*np.sin(np.pi*np.clip((t-t0)/d,0,1)) for t0,d,a,n in L) if L else np.zeros(F)
-def play(A,x,c,f=0,sp=1.,fade=.6): n=clip(c)[0]['n']; f=min(f,max(0,n-70)); A.play(x,c,f=f,sp=sp,fade=fade,loop=(f,n-4))
+def scene_end(x): return min([b for a,b in list(T.values())+list(LOOP.values()) if a<=x+.02<b] or [DUR])
+def play(A,x,c,f=0,sp=1.,fade=.6): n=clip(c)[0]['n']; f=min(f,max(0,n-70)); A.play(x,c,f=f,sp=sp,fade=fade,loop=(f,n-4),t1=scene_end(x)-.5/FPS,fo=1e-4)   # a movement ends with its scene, it does not run into the next ones
 def put(A,x,pos,face): k=t>=x; A.X[k]=(pos[0],0,-pos[1]); A.yaw[k]=yaw_to(pos,face)
 def cyc(c): return clip(c)[0]['n']-1
 AF,BF=(-.02,.1),(.02,.1); AB,BA=(.10,1.18),(-.10,1.18)   # towards the student; towards the other guest
@@ -67,7 +68,7 @@ for n,c,f in(('listen0','m_gestic_listen_neutral_02',0),('listen1','m_gestic_lis
 av=np.ones(F)
 for n in off: av[(t>=at(n))&(t<en(n))]=0
 # ---- Нұрлан
-B=Actor('nurlan','Nurlan',DUR); B.place(*LIFT[0],LIFT[1]); play(B,0,'m_idle_breathe_01',f=20)
+B=Actor('nurlan','Nurlan',DUR); B.place(*LIFT[0],LIFT[1]); B.play(0,'m_idle_breathe_01',f=20,loop=(20,79))
 bc=dict(w3='m_idle_waiting_01',r3a='m_gestic_shrug_01',r3b='m_gestic_talk_self_assured_02',r3c='m_gestic_talk_excited_02',p4='m_gestic_talk_self_assured_01',w4='m_idle_waiting_02',r4a='m_idle_scratch_head_01',r4b='m_gestic_talk_excited_01',r4c='m_gestic_talk_angry_01',p5='m_idle_look_around_01',w5='m_idle_angry_01',r5a='m_gestic_listen_neutral_01',r5b='m_gestic_talk_angry_01',r5c='m_gestic_shrug_02',p6='m_idle_breathe_02',w6='m_idle_waiting_01',r6a='m_gestic_talk_excited_01',r6b='m_idle_breathe_01',r6c='m_idle_neutral_03',eg='m_gestic_talk_nervous_01',em='m_gestic_shrug_01',eb='m_gestic_talk_angry_02')
 k=t>=at('p3'); B.X[k]=(LIFT[0][0],0,-LIFT[0][1]); B.yaw[k]=yaw_to(LIFT[0],LIFT[1]); eb=B.walk(MK['bgo'],LIFT,v=VB,name='m_walk_cool_01',cyc=cyc('m_walk_cool_01'),step=1.3,end_face=BF); print('Нұрлан at the desk',round(eb,2),'first word',round(LN['n1'],2)); play(B,eb-.15,'m_gestic_talk_excited_01',f=5,fade=.6); play(B,LN['n2']-.35,'m_gestic_talk_self_assured_01',f=10,fade=.6); play(B,LN['n3']-.35,'m_gestic_talk_neutral_04',f=10,fade=.6)
 for n in bc: put(B,at(n),SB,BF); play(B,at(n),bc[n],f=8,fade=.01)
@@ -79,7 +80,7 @@ play(B,at('em'),'m_idle_breathe_02',f=20,fade=.01); B.turn(LN['e3']+.5,BA,.7); p
 for n,c,f in(('listen0','m_gestic_listen_relaxed_01',0),('listen1','m_gestic_listen_neutral_01',10),('talk0','m_gestic_talk_self_assured_01',0),('talk1','m_gestic_talk_excited_01',0),('think','m_idle_waiting_01',10),('off','m_idle_breathe_01',0)): x=LOOP['nurlan_'+n][0]; put(B,x,SB,BF); play(B,x,c,f=f,fade=.01)
 bv=np.ones(F); bv[t<MK['ding']]=0
 # ---- Дана
-N=Actor('dana','Business_Female_04',DUR); KEY=(1.02,1.25); N.place(*SD,KEY); play(N,0,'f_idle_breathe_01',f=20); typ=[(.0,.35),(LN['d1']+D('d1')+.5,LN['s1']-.2),(LN['s3']+1.4,LN['s4']+.6)]; N.turn(LN['d1']-.35,(.35,.55),.7); play(N,LN['d1']-.35,'f_gestic_talk_relaxed_01',f=10); N.turn(LN['d1']+D('d1')+.2,KEY,.8); play(N,LN['d1']+D('d1')+.1,'f_idle_breathe_01',f=30); N.turn(LN['s1']-.1,(.3,1.3),.8); N.turn(LN['s3']+1.,KEY,.7); N.turn(LN['s4']+.7,(.3,1.3),.8)
+N=Actor('dana','Business_Female_04',DUR); KEY=(1.02,1.25); N.place(*SD,KEY); N.play(0,'f_idle_breathe_01',f=20,loop=(20,77)); typ=[(.0,.35),(LN['d1']+D('d1')+.5,LN['s1']-.2),(LN['s3']+1.4,LN['s4']+.6)]; N.turn(LN['d1']-.35,(.35,.55),.7); play(N,LN['d1']-.35,'f_gestic_talk_relaxed_01',f=10); N.turn(LN['d1']+D('d1')+.2,KEY,.8); play(N,LN['d1']+D('d1')+.1,'f_idle_breathe_01',f=30); N.turn(LN['s1']-.1,(.3,1.3),.8); N.turn(LN['s3']+1.,KEY,.7); N.turn(LN['s4']+.7,(.3,1.3),.8)
 HERE=[n for n in T if n in('s0','w1','r1a','r1b','r1c','p2','w2','r2a','r2b','r2c','p3','p6','w6','r6a','r6b','r6c','eg','em','eb')]; dv=np.ones(F); LK=(.15,1.3)
 for i,n in enumerate(T):
     if n=='s0': continue
@@ -141,6 +142,21 @@ def clear(X,boxes,back,rounds=3):   # no finger inside a box (x0,x1,z0,z1,top): 
         if worst<.004: break
 DESK=[(-1.25,.765,-1.105,-.70,1.112),(-.72,-.36,-1.0,-.86,1.215),(.44,.56,-1.0,-.86,1.155),(.68,1.9,-1.28,-.885,.945),(-1.9,-.68,-1.28,-.50,.945)]
 clear(A,DESK,-1); clear(B,DESK,-1); clear(N,DESK,1)
+def seg(p,a,b): d=b-a; u=np.clip(((p-a)*d).sum(-1)/np.maximum((d*d).sum(-1),1e-9),0,1); return np.linalg.norm(p-a-d*u[:,None],axis=1)
+PTS=['Hand','Forearm']+[f'Finger{i}{j}' for i in range(5) for j in('','1','2')]; SEG=[(s_+a,s_+b,r) for s_ in('L_','R_') for a,b,r in(('UpperArm','Forearm',.05),('Forearm','Hand',.04),('Hand','Finger2',.035))]+[('Pelvis','Spine2',.155),('Spine2','Neck',.13),('Neck','Head',.09)]
+def apart(X,Y,side,rounds=4):   # a hand of X never goes into Y: it stops before, on its own side
+    near=(np.abs(X.X[:,0]-SB[0])<.2)&(np.abs(Y.X[:,0]-SA[0])<.2)&(np.abs(X.X[:,2]+SB[1])<.2)&(np.abs(Y.X[:,2]+SA[1])<.2)&(av>.5)&(bv>.5); near[(t>MK['hand']-.45)&(t<MK['hand']+2.35)]=False
+    for r in range(rounds):
+        worst=0; Y.fk()
+        for sd in 'LR':
+            X.fk(); g=np.full(F,9.)
+            for q in PTS:
+                for a,b,rr in SEG: g=np.minimum(g,seg(X.P[:,X.i[sd+'_'+q]],Y.P[:,Y.i[a]],Y.P[:,Y.i[b]])-rr-(.014 if 'Finger' in q else .035))
+            U=np.where(near,np.clip(.022-g,0,.3),0); worst=max(worst,U.max()); U=np.convolve(np.pad(np.max(np.lib.stride_tricks.sliding_window_view(np.pad(U,7,'edge'),15),1),10,'edge'),np.hanning(23)[1:-1]/np.hanning(23).sum(),'valid')*1.08
+            if U.max()>.002: X.reach(sd,X.P[:,X.i[sd+'_Hand']]+np.stack([side*U,0*U,0*U],-1),ss(U/.006),pw=0)
+        print(X.name,'against',Y.name,'round',r,'deepest',round(float(worst)*100,1),'cm')
+        if worst<.006: break
+apart(B,A,1); clear(B,DESK,-1,1)
 # ---- faces and speech
 an=lambda x,**k:{**dict(BrowDown=.95*x,NoseSneer=.45*x,EyeSquint=.3*x,MouthFrown=.4*x),**k}; wo=lambda x,**k:{**dict(BrowInnerUp=.75*x,MouthFrown=.3*x,BrowDown=.1*x),**k}; sm=lambda x,**k:{**dict(MouthSmile=x,CheekSquint=.5*x),**k}; ti=lambda x,**k:{**dict(EyeSquint=.55*x,BrowInnerUp=.35*x,MouthFrown=.25*x),**k}
 def faces(X,mood,extra): K=[]; [K.extend([(at(n) if n in T else LOOP[n][0],m),((en(n) if n in T else LOOP[n][1])-.05,m)]) for n,m in mood.items()]; K+=extra; X.face(sorted(K,key=lambda q:q[0]))

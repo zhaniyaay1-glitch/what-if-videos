@@ -39,7 +39,8 @@ def loud(keys):
 def letters(keys): return [(A_(k)['text'][i],LN[k]+a,LN[k]+b) for k in keys for i,a,b in A_(k)['ch']]
 who=lambda c:[k for k in LN if (k[0]=='d')==(c=='d') and (c=='d' or (k in GK)==(c=='g'))]; GK={k for k in LN if k[0]=='g'}|{'r3a','r3b','r3c','r4c','r6a','r6b','r6c','e2'}
 def nods(L): return sum(a*np.sin(np.pi*np.clip((t-t0)/d,0,1))**2*np.cos(2*np.pi*(t-t0)/d*n) if n else a*np.sin(np.pi*np.clip((t-t0)/d,0,1)) for t0,d,a,n in L) if L else np.zeros(F)
-def play(A,x,c,f=0,sp=1.,fade=.6): n=clip(c)[0]['n']; f=min(f,max(0,n-70)); A.play(x,c,f=f,sp=sp,fade=fade,loop=(f,n-4))
+def scene_end(x): return min([b for a,b in list(T.values())+list(LOOP.values()) if a<=x+.02<b] or [DUR])
+def play(A,x,c,f=0,sp=1.,fade=.6): n=clip(c)[0]['n']; f=min(f,max(0,n-70)); A.play(x,c,f=f,sp=sp,fade=fade,loop=(f,n-4),t1=scene_end(x)-.5/FPS,fo=1e-4)   # a movement ends with its scene, it does not run into the next ones
 def put(A,x,pos,face): k=t>=x; A.X[k]=(pos[0],0,-pos[1]); A.yaw[k]=yaw_to(pos,face)
 STU=(0,0)
 # ---- Мадина
@@ -51,7 +52,7 @@ for n in T:
 e=M.walk(1.0,INN,v=1.62,name='f_walk_fast_01',cyc=clip('f_walk_fast_01')[0]['n']-1,step=1.5,end_face=MF); print('Мадина at the desk',round(e,2),'first word',round(LN['m1'],2)); play(M,e-.15,'f_gestic_talk_nervous_01',fade=.6); play(M,LN['m3']-.4,'f_idle_breathe_02',f=20); play(M,LN['m4']-.35,'f_gestic_talk_nervous_02',fade=.7)
 play(M,LN['m6']-.4,'f_gestic_talk_angry_01',f=10); play(M,LN['m7']-.35,'f_gestic_talk_angry_02',f=5); M.turn(LN['g1']-.5,TOG,.8); play(M,LN['m8']-.4,'f_idle_angry_02',f=5,fade=.4); M.turn(LN['g3']-.2,(-.2,.5),.8); play(M,LN['m9']-.4,'f_gestic_talk_angry_02',f=30); M.turn(LN['m9']-.3,MF,.7); M.turn(at('p5')+.9,(.75,.75),.8); play(M,LN['m10']-.7,'f_idle_touch_face_01',f=10,fade=.7); M.turn(LN['m10']+1.,MF,.8)
 M.turn(at('p6')+.3,TOG,.9); [M.yaw.__setitem__((t>=at(n))&(t<en(n)),yaw_to(SM,TOG)) for n in('w6','r6a','r6b','r6c')]; M.yaw[(t>=at('eg'))&(t<MK['eg_go'])]=yaw_to(SM,(-.62,1.0)); vis=np.ones(F); vis[t<1.]=1
-eg=M.walk(MK['eg_go']+1.2,ROOM(SM),v=1.15,name='f_walk_neutral_01',cyc=36,step=1.21); k=t>=at('em'); M.X[k]=(SM[0],0,-SM[1]); M.yaw[k]=yaw_to(SM,MF); play(M,at('em'),mc['em'],fade=.01); M.walk(MK['em_go']+.1,DOOR,v=1.3,name='f_walk_neutral_02',cyc=clip('f_walk_neutral_02')[0]['n']-1,step=1.21)
+eg=M.walk(MK['eg_go']+1.2,[SM,(.05,1.80),(-.45,2.10),(-.95,2.05),(-1.45,1.88),(-1.95,1.95),(-3.4,2.3),(-5.3,3.2),(-6.9,3.75),(-8.6,3.8)],v=1.15,name='f_walk_neutral_01',cyc=36,step=1.21); k=t>=at('em'); M.X[k]=(SM[0],0,-SM[1]); M.yaw[k]=yaw_to(SM,MF); play(M,at('em'),mc['em'],fade=.01); M.walk(MK['em_go']+.1,DOOR,v=1.3,name='f_walk_neutral_02',cyc=clip('f_walk_neutral_02')[0]['n']-1,step=1.21)
 k=t>=at('eb'); M.X[k]=(SM[0],0,-SM[1]); M.yaw[k]=yaw_to(SM,MF); play(M,at('eb'),mc['eb'],f=20,fade=.01); M.walk(MK['eb_go'],DOOR,v=1.42,name='f_walk_fast_01',cyc=clip('f_walk_fast_01')[0]['n']-1,step=1.5)
 for n,c,f in(('listen0','f_gestic_listen_neutral_02',0),('listen1','f_gestic_listen_angry_01',10),('talk0','f_gestic_talk_neutral_01',0),('talk1','f_gestic_talk_angry_01',0),('think','f_idle_breathe_02',10)): x=LOOP['madina_'+n][0]; put(M,x,SM,MF); play(M,x,c,f=f,fade=.01)
 # ---- Гүлнар
@@ -68,7 +69,7 @@ for n in('em','eb'): put(G,at(n),SG,GF); play(G,at(n),gc[n],f=8,fade=.01)
 for n,c,f in(('listen0','f_gestic_listen_neutral_01',0),('talk0','f_gestic_talk_neutral_02',0),('talk1','f_gestic_talk_sad_01',0),('think','f_idle_nervous_01',10),('off','f_idle_breathe_01',0)): x=LOOP['gulnar_'+n][0]; put(G,x,SG,GF); play(G,x,c,f=f,fade=.01)
 x=LOOP['gulnar_work'][0]; put(G,x,GW,(-3.1,3.12)); play(G,x,'f_work_mid',f=100,fade=.01); gv=np.ones(F); gv[(t>=LOOP['gulnar_off'][0])&(t<LOOP['gulnar_off'][1])]=0
 # ---- Дана
-N=Actor('dana','Business_Female_04',DUR); KEY=(1.02,1.25); N.place(*SD,KEY); play(N,0,'f_idle_breathe_01',f=20); typ=[(.0,.35),(LN['d1']+D('d1')+.6,LN['m1']-.3),(LN['m2']+.6,LN['m3']+.4)]; N.turn(LN['d1']-.35,(.35,.55),.7); play(N,LN['d1']-.35,'f_gestic_talk_relaxed_01',f=10); N.turn(LN['d1']+D('d1')+.3,KEY,.8); play(N,LN['d1']+D('d1')+.2,'f_idle_breathe_01',f=30); N.turn(LN['m1']-.1,(.4,1.25),.8); N.turn(LN['m2']+.3,KEY,.7); N.turn(LN['m3']+.4,(.4,1.25),.8)
+N=Actor('dana','Business_Female_04',DUR); KEY=(1.02,1.25); N.place(*SD,KEY); N.play(0,'f_idle_breathe_01',f=20,loop=(20,77)); typ=[(.0,.35),(LN['d1']+D('d1')+.6,LN['m1']-.3),(LN['m2']+.6,LN['m3']+.4)]; N.turn(LN['d1']-.35,(.35,.55),.7); play(N,LN['d1']-.35,'f_gestic_talk_relaxed_01',f=10); N.turn(LN['d1']+D('d1')+.3,KEY,.8); play(N,LN['d1']+D('d1')+.2,'f_idle_breathe_01',f=30); N.turn(LN['m1']-.1,(.4,1.25),.8); N.turn(LN['m2']+.3,KEY,.7); N.turn(LN['m3']+.4,(.4,1.25),.8)
 HERE=[n for n in T if n in('s0','w1','r1a','r1b','r1c','p2','w2','r2a','r2b','r2c','p3','w5','r5a','r5b','r5c','p6','w6','r6a','r6b','r6c','eg','em','eb','p5')]; dv=np.ones(F)
 for i,n in enumerate(T):
     if n=='s0': continue
