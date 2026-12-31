@@ -15,4 +15,4 @@ else:
     for i in range(len(WALK)):
         f=W+K+f'/w{i}.exr'
         if not os.path.exists(f) or os.path.exists(O+f'w{i}.webp') and os.path.getmtime(O+f'w{i}.webp')>os.path.getmtime(f): continue
-        c=ch(f); im=Image.fromarray(tone(c.get('RGB',c.get('RGBA')),wb)); im.save(O+f'w{i}.webp',quality=86,method=5); s+=os.path.getsize(O+f'w{i}.webp'); print(K,i,im.size,round(os.path.getsize(O+f'w{i}.webp')/1e6,2),'MB',flush=True)
+        c=ch(f); im=Image.fromarray(tone(c.get('RGB',c.get('RGBA')),wb)); im.save(O+f'w{i}.webp',quality=92,method=6); s+=os.path.getsize(O+f'w{i}.webp'); print(K,i,im.size,round(os.path.getsize(O+f'w{i}.webp')/1e6,2),'MB',flush=True)
