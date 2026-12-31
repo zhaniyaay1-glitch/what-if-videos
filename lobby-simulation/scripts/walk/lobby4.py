@@ -475,21 +475,21 @@ if mode=='mesh':   # the whole room for walking: every object thinned by how lar
     VV=np.concatenate(VV); II=np.concatenate(II).astype(np.uint32); VV.astype('<f4').tofile(W+'walk/v.f32'); II.tofile(W+'walk/i.u32'); json.dump(info,open(W+'walk/info.json','w')); print('MESH before',before,'after',len(II)//3,'verts',len(VV),round(_t.time()-t0),'s',flush=True)
 
 # the pictures for walking: places (x, y) of the camera, chosen by walk/pick.py; what exists already is skipped
-WALK=[(-3.7,2.05),(0,6.4),(-2.95,-3.2),(4.55,4.3),(-4.5,5.0),(0,2.7),(2.45,.45),(-5.1,.35),(3.75,6.7),(-3.75,6.9)]
+WALK=[(-3.7,2.05),(0,6.4),(-2.95,-3.2),(4.55,4.3),(-4.5,5.0),(0,2.7),(2.45,.45),(-5.1,.35),(3.75,6.7),(-3.75,6.9)]; WALK=[(x,y,1.6) for x,y in WALK]+[(2.05,-.7,1.1),(-.95,-.7,1.1)]   # the last two are small and low: they only fill what is hidden under the desk
 if mode in('walk','walkdepth'):
     import time as _t; ROOM='n' if os.environ.get('NIGHT') else 'm' if os.environ.get('MORNING') else 'e'; O=W+'walk/'+ROOM+'/'; os.makedirs(O,exist_ok=True); r=S.render; r.threads_mode='FIXED'; r.threads=4; r.use_persistent_data=True
     box('w',-1.2,-1.08,-5,-1.66,0,H,'plaster'); box('sk',-1.218,-1.2,-5,-1.66,0,.12,'ebony',.003)   # behind the reception wall the hotel ends here
     if mode=='walk':
         spp=int(args[1]); cy.adaptive_threshold=float(args[2])
-        for i,(x,y) in enumerate(WALK):
+        for i,(x,y,z) in enumerate(WALK):
             p=O+f'w{i}.exr'
-            if os.path.exists(p): continue
-            t=_t.time(); render(O+'part.exr',3840,1920,spp,(x,y,1.6)); os.replace(O+'part.exr',p); print('done',ROOM,i,round((_t.time()-t)/60,1),'min',flush=True)
+            if os.path.exists(p) or len(args)>3 and str(i) not in args[3].split(','): continue
+            t=_t.time(); part=O+f'part{os.getpid()}.exr'; render(part,*((3840,1920) if z==1.6 else (1920,960)),spp,(x,y,z)); os.replace(part,p); print('done',ROOM,i,round((_t.time()-t)/60,1),'min',flush=True)
         print('ALL DONE',ROOM,flush=True)
     else:
         cy.use_denoising=False; cy.use_adaptive_sampling=False; cy.max_bounces=0; cy.transparent_max_bounces=16; cy.pixel_filter_type='BOX'; cy.filter_width=.01; vl=S.view_layers[0]; vl.use_pass_position=True; vl.use_pass_normal=False
         try: r.image_settings.media_type='MULTI_LAYER_IMAGE'
         except Exception as e: print(e)
         r.image_settings.file_format='OPEN_EXR_MULTILAYER'; r.image_settings.color_depth='32'
-        for i,(x,y) in enumerate(WALK): render(O+f'd{i}.exr',1920,960,1,(x,y,1.6))
+        [render(O+f'd{i}.exr',1920,960,1,(x,y,z)) for i,(x,y,z) in enumerate(WALK) if not os.path.exists(O+f'd{i}.exr')]
         print('DEPTH DONE',flush=True)

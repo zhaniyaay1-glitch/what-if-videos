@@ -5,7 +5,8 @@ P=V[I]; P=np.stack([P[...,0],-P[...,2],P[...,1]],-1); lo,hi=P[...,2].min(1),P[..
 rs=np.random.RandomState(1); a=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1)/2; k=np.minimum(4000,np.ceil(a*6000)+3).astype(int); t=np.repeat(np.arange(len(T)),k); r=rs.rand(len(t),2); s=np.sqrt(r[:,0]); q=(1-s)[:,None]*T[t,0]+(s*(1-r[:,1]))[:,None]*T[t,1]+(s*r[:,1])[:,None]*T[t,2]
 q=q[(q[:,2]>.10)&(q[:,2]<1.75)]; ix=((q[:,0]-X0)*R).astype(int); iy=((q[:,1]-Y0)*R).astype(int); ok=(ix>=0)&(ix<nx)&(iy>=0)&(iy<ny); cnt=np.zeros((ny,nx)); np.add.at(cnt,(iy[ok],ix[ok]),1); g=cnt>0
 def wall(x0,y0,x1,y1): g[int((y0-Y0)*R):int((y1-Y0)*R)+1,int((x0-X0)*R):int((x1-X0)*R)+1]=1
-wall(-7.3,2.6,-7.2,4.8)   # the corridor on the left is only looked into
+wall(-6.75,2.6,-6.65,4.8)   # the corridor on the left is only looked into
+wall(-3.8,-5,-3.7,-3.4); wall(-7.1,-2.6,-6.3,-2.5)   # behind the sofa there is nothing to do
 wall(3.2,-1.1,3.3,.2)     # the staff door
 wall(-2.0,8.2,2.0,8.3)    # the street
 wall(-1.25,-5,-1.15,-1.6)  # behind the reception wall there is nothing to see
