@@ -10,12 +10,14 @@ const undo=(u,W,H)=>{const h=new Uint16Array(W*H);for(let y=0;y<H;y++){let c=0;f
 const blobs={},depths={};
 const blob=u=>blobs[u]??=fetch(u).then(r=>{if(!r.ok)throw new Error('missing '+u);return r.blob();}).catch(e=>{delete blobs[u];throw e;});
 const depth=async u=>undo(new Uint16Array(await(depths[u]??=gz(u))),1920,960);
-const draw=async(u,w,h)=>{const b=await createImageBitmap(await blob(u)),c=new OffscreenCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0,w,h);b.close();return g;};
+const draw=async(u,w,h,exact)=>{const b=await createImageBitmap(await blob(u)),c=new OffscreenCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true});if(exact)g.imageSmoothingEnabled=false;g.drawImage(b,0,0,w,h);b.close();return g;};
+// the fourth channel of the small pictures: how far from the edge of something nearer (the picture fades out there), and the kind of surface; see walk/soft.py
+const soft=(p,q)=>{for(let k=0;k<p.length;k+=4)p[k+3]=q[k];return p.buffer;};
 let line=Promise.resolve();
 self.onmessage=({data:m})=>{line=line.then(async()=>{try{
   if(m.do=='mesh'){const b=await gz(m.url);postMessage({id:m.id,buf:b},[b]);}
   else if(m.do=='low'){ // small version for the places that the two nearest pictures do not show
-    const g=await draw(m.pic,1920,960),p=g.getImageData(0,0,1920,960).data.buffer,h=await depth(m.dep),s=new Uint16Array(960*480);for(let y=0;y<480;y++)for(let x=0;x<960;x++){const q=y*2*1920+x*2;s[y*960+x]=Math.max(h[q],h[q+1],h[q+1920],h[q+1921]);}
+    const g=await draw(m.pic,1920,960),f=m.soft&&await draw(m.soft,1920,960,true),q=g.getImageData(0,0,1920,960).data,p=f?soft(q,f.getImageData(0,0,1920,960).data):q.buffer,h=await depth(m.dep),s=new Uint16Array(960*480);for(let y=0;y<480;y++)for(let x=0;x<960;x++){const q=y*2*1920+x*2;s[y*960+x]=Math.max(h[q],h[q+1],h[q+1920],h[q+1921]);}
     const n=new Uint16Array(960*480);for(let y=0;y<480;y++)for(let x=0;x<960;x++){const q=y*2*1920+x*2;n[y*960+x]=Math.min(h[q],h[q+1],h[q+1920],h[q+1921]);}const a=dep(s,960,480,1),b=dep(n,960,480,1);for(let i=1;i<b.length;i+=2)a[i]=b[i];postMessage({id:m.id,pic:p,dep:a.buffer},[p,a.buffer]);}
   else if(m.do=='high'){const g=await draw(m.pic,3840,1920),H=120;const d=dep(await depth(m.dep),1920,960,2);postMessage({id:m.id,dep:d.buffer},[d.buffer]);for(let y=0;y<1920;y+=H){const p=g.getImageData(0,y,3840,H).data.buffer;postMessage({id:m.id,y,h:H,pic:p,last:y+H>=1920},[p]);}}
  }catch(e){postMessage({id:m.id,error:e.message});}});};
