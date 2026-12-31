@@ -16,7 +16,12 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
   const out=await new THREE.TextureLoader().loadAsync(`${D}${K}/street.webp`);out.colorSpace=THREE.NoColorSpace;out.generateMipmaps=false;out.minFilter=out.magFilter=THREE.LinearFilter;out.flipY=false;R.initTexture(out);
   const U=home.material.uniforms,u={door:U.door,lift:U.lift,mixv:U.mixv,fade:U.fade,P0:U.P0,P2:U.P2,F:U.F,low:{value:low},lowD:{value:lowD},HA:{value:slot[0].c},DA:{value:slot[0].d},HB:{value:slot[1].c},DB:{value:slot[1].d},ia:{value:0},ib:{value:0},sa:{value:0},sb:{value:0},wb:{value:0},street:{value:out},C:{value:places.map(p=>new V3(...p))}};
   const see=(X)=>`vec4 see${X}(vec3 w){vec3 v=w-C[i${X.toLowerCase()}];float L=length(v);v/=L;vec2 u=uvo(v);vec2 d;vec4 c;ivec2 e=ivec2(u*vec2(1919.99,959.99));if(s${X.toLowerCase()}<.999){d=texture(lowD,vec3(u,float(i${X.toLowerCase()}))).rg;c=texture(low,vec3(u,float(i${X.toLowerCase()})));}if(s${X.toLowerCase()}>.001){d=texture2D(D${X},u).rg;vec4 k=texture2D(H${X},u);if(i${X.toLowerCase()}==0&&u.x>F.x&&u.x<F.z&&u.y>F.y&&u.y<F.w)k.rgb=texture2D(P2,(u-F.xy)/(F.zw-F.xy)).rgb;c=mix(c,k,s${X.toLowerCase()});}return vec4(c.rgb,sure(v,L,d,.012)*open_(v)*beside(texelFetch(low,ivec3(e,i${X.toLowerCase()}),0).a,C[i${X.toLowerCase()}]));}`;
-  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:u,defines:{N},vertexShader:'attribute vec3 tint;varying vec3 w,own;void main(){w=position;own=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  const FAR='vec3 far(vec3 d){return texture2D(street,vec2(atan(d.x,-d.z)*.31830989+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989)).rgb;}';
+  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:u,defines:{N},vertexShader:`attribute vec3 tint;varying vec3 w,own;uniform float door;void main(){w=position;own=tint;vec3 p=position;
+#ifdef WING
+ p.x+=WING*door*.93;
+#endif
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
    fragmentShader:`precision highp float;precision highp int;precision highp sampler2DArray;varying vec3 w,own;uniform sampler2DArray low,lowD;uniform sampler2D HA,DA,HB,DB,P2;uniform vec4 F;uniform int ia,ib;uniform float sa,sb,wb,fade,door,lift,mixv;uniform vec3 C[N];uniform sampler2D street;vec3 nn;float cv,leaf,level;
    vec2 uvo(vec3 d){return vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989);}
    // how near the same flat surface may come within a few points of a picture; anything nearer is another thing in front of it
@@ -28,7 +33,8 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
    float open_(vec3 v){float c=dot(nn,v);return c<0.&&leaf<.5?0.:1.-smoothstep(2.5,6.,cv/max(abs(c),.001));}
    // the glass of the entrance: the street is far away, the same picture for every place; the lobby is reflected in the glass, more when seen from the side
    vec3 light(vec3 y){y=pow(y,vec3(2.2));vec3 a=2.51-2.43*y,b=.03-.59*y;return (sqrt(b*b+.56*a*y)-b)/(2.*a);}
-   vec3 glass(vec3 w,vec3 vd){vec3 s=light(texture2D(street,vec2(atan(vd.x,-vd.z)*.31830989+.5,.5-asin(clamp(vd.y,-1.,1.))*.31830989)).rgb),r=vec3(vd.xy,abs(vd.z));
+   ${FAR}
+   vec3 glass(vec3 w,vec3 vd){vec3 s=light(far(vd)),r=vec3(vd.xy,abs(vd.z));
      float c=max(cv,.02),g=sqrt(1.3104+c*c),a=(g-c)/(g+c),b=(c*(g+c)-1.)/(c*(g-c)+1.),f=.5*a*a*(1.+b*b);
      vec3 t=(vec3(r.x>0.?7.:-7.,r.y>0.?3.4:0.,1.7)-w)/(r+vec3(r.x>0.?1e-4:-1e-4,r.y>0.?1e-4:-1e-4,1e-4));vec3 v=normalize(w+r*min(min(t.x,t.y),t.z)-C[2]);
      vec3 x=s*(1.-f)+light(texture(low,vec3(uvo(v),2.)).rgb)*f;return pow(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.),vec3(1./2.2));}
@@ -44,11 +50,14 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
 #ifdef LIFT
  if(lift>.002&&w.x>7.035&&w.x<7.25&&w.z<-3.02&&w.z>-4.38&&w.y<2.2&&w.y>.012)discard;
 #endif
-#ifdef OPEN
- if(door>.002&&w.z<-8.40&&w.z>-8.66&&abs(w.x)<.965&&w.y<2.235&&w.y>.02)discard;
+    vec3 at=w;
+#ifdef WING /* one of the two middle wings of the door: the same things, moved aside */
+ at.x+=WING*door*.93;if(w.z>-8.0||w.z<-9.2||abs(w.x)>.965||w.y>2.235||w.y<.02||w.x*WING<0.||abs(at.x)>.966)discard;
+#elif defined(OPEN)
+ if(door>.002){if(w.z<-8.0&&w.z>-9.2&&abs(w.x)<.965&&w.y<2.235&&w.y>.02)discard;if(w.z<-8.66&&w.y<.1){gl_FragColor=vec4(far(normalize(w-cameraPosition))*fade,1.);return;}}
 #endif
-    nn=normalize(cross(dFdx(w),dFdy(w)));vec3 vd=normalize(w-cameraPosition);cv=dot(nn,vd);if(cv<0.){cv=-cv;nn=-nn;}
-    if(abs(w.z+8.56)<.012&&abs(nn.z)>.9&&abs(w.x)<2.&&w.y>.05&&w.y<2.8){gl_FragColor=vec4(glass(w,vd)*fade,1.);return;}
+    nn=normalize(cross(dFdx(w),dFdy(w)));vec3 vd=normalize(at-cameraPosition);cv=dot(nn,vd);if(cv<0.){cv=-cv;nn=-nn;}
+    if(abs(w.z+8.56)<.012&&abs(nn.z)>.9&&abs(w.x)<2.&&w.y>.05&&w.y<2.8){gl_FragColor=vec4(glass(at,vd)*fade,1.);return;}
     leaf=step(own.r*1.04,own.g);level=abs(nn.y)>.99?1.:-1.;vec4 a=seeA(w),b=vec4(0.);if(wb>.001||a.a<.996)b=seeB(w);
     float p=(1.-wb)*a.a+wb*(1.-b.a)*a.a,q=wb*b.a+(1.-wb)*(1.-a.a)*b.a;vec3 c=a.rgb*p+b.rgb*q;
     float z=p+q,few=1.-smoothstep(.05,.3,z);if(few<.996)c/=max(z,.004);if(few>.004){vec3 s=vec3(0.),t=own;float g=0.,best=9.;for(int i=0;i<N;i++){vec3 v=w-C[i];float L=length(v);v/=L;vec2 u=uvo(v),d=texture(lowD,vec3(u,float(i))).rg;float k=sure(v,L,d,.015),f=1.-dot(v,vd)+.02*L;vec3 x=texture(low,vec3(u,float(i))).rgb;float xa=side(texelFetch(low,ivec3(ivec2(u*vec2(1919.99,959.99)),i),0).a);if(k>.01){k*=(open_(v)*xa+.00002)/((f+.03)*(f+.03));s+=x*k;g+=k;}else if(xa>.01&&L<d.r*1.03+.05&&d.g>L*.8&&dot(nn,v)>0.){float e=1.-d.g/L;if(e<best){best=e;t=x;}}}
@@ -57,14 +66,18 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
   const m2=m.clone();m2.uniforms=m.uniforms;m2.defines={N,OPEN:1,...(room.lift?{LIFT:1}:{})};
   const A=new THREE.BufferAttribute(pos,3),T=new THREE.BufferAttribute(own,3,true),X=new THREE.BufferAttribute(I,1),group=new THREE.Group(),parts=[];for(let i=0;i<nc;i++){const [s,n,x,y,z,r]=tab.subarray(i*6,i*6+6),g=new THREE.BufferGeometry();g.setAttribute('position',A);g.setAttribute('tint',T);g.setIndex(X);g.setDrawRange(s,n);g.boundingSphere=new THREE.Sphere(new V3(x,y,z),r);const e=new THREE.Mesh(g,m);e.position.set(0,0,0);e.renderOrder=1;e.userData={mid:new V3(x,y,z),r};parts.push(e);group.add(e);}
   group.visible=false;
+  // while the door is open: its two wings and, far behind them, the street
+  const gate=new THREE.Group();gate.visible=false;group.add(gate);{const t=[],t0=performance.now();for(let i=0;i<ni;i+=3){const a=I[i]*3,z=pos[a+2];if(z>-8.40||z<-8.70)continue;const b=I[i+1]*3,c=I[i+2]*3;if(Math.min(pos[a],pos[b],pos[c])<.965&&Math.max(pos[a],pos[b],pos[c])>-.965&&Math.min(pos[a+1],pos[b+1],pos[c+1])<2.235&&Math.max(pos[a+1],pos[b+1],pos[c+1])>.02)t.push(I[i],I[i+1],I[i+2]);}gate.userData={n:t.length/3,ms:performance.now()-t0};
+   for(const s of[-1,1]){const g=new THREE.BufferGeometry();g.setAttribute('position',A);g.setAttribute('tint',T);g.setIndex(t);const x=m.clone();x.uniforms=u;x.defines={N,OPEN:1,WING:s.toFixed(1)};const e=new THREE.Mesh(g,x);e.frustumCulled=false;e.renderOrder=1;gate.add(e);}
+   const sky=new THREE.Mesh(new THREE.SphereGeometry(40,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,toneMapped:false,depthWrite:false,uniforms:{street:u.street,fade:u.fade},vertexShader:'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`precision highp float;varying vec3 w;uniform sampler2D street;uniform float fade;${FAR}void main(){if(w.z>-8.7)discard;gl_FragColor=vec4(far(normalize(w-cameraPosition))*fade,1.);}`}));sky.frustumCulled=false;sky.renderOrder=2;gate.add(sky);}
   // small pictures first: with them one can already walk
   const lost=new Set(),near=places.map((p,i)=>[Math.hypot(p[0],p[2]),i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   const small=(async()=>{for(const i of near){let x=null;for(let k=0;k<2&&!x&&!dead;k++)x=await job({do:'low',...file(i)}).catch(()=>null);if(dead)return;if(!x){lost.add(i);if(N-lost.size<(globalThis.walkLeast||9))throw new Error('pictures are missing');continue;}const c=new Uint8Array(x.pic),H=240;for(let y=0;y<960;y+=H)await put(low,0,y,i,1920,H,gl.RGBA,gl.UNSIGNED_BYTE,c.subarray(y*7680,(y+H)*7680));await put(lowD,0,0,i,960,480,gl.RG,gl.HALF_FLOAT,new Uint16Array(x.dep));W.got++;}
     await R.compileAsync(group,new THREE.PerspectiveCamera()).catch(()=>{});W.ready=true;})();
   async function sharp(s,i){s.of=i;s.s=0;s.ready=false;const n=++s.job;try{let chain=Promise.resolve();await job({do:'high',...file(i)},x=>{if(s.job!==n||dead)return!!x.last;chain=x.dep?put(s.d,0,0,null,1920,960,gl.RG,gl.HALF_FLOAT,new Uint16Array(x.dep)):put(s.c,0,x.y,null,3840,x.h,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(x.pic));return!!x.last;});await chain;if(s.job===n)s.ready=true;}catch(e){console.warn('walk:',e.message);if(s.job===n)s.of=-1;}}
-  const W={group,warm:0,mats:[m,m2],pump(){queue.shift()?.();},wear(mix){const M=mix||U.door.value>.002||U.lift.value>.002?m2:m;for(const e of parts)e.material=M;},
+  const W={group,warm:0,mats:[m,m2],pump(){queue.shift()?.();},wear(mix){const M=mix||U.door.value>.002||U.lift.value>.002?m2:m;for(const e of parts)e.material=M;gate.visible=U.door.value>.002;},
     // both looks are prepared once in small, long before the first step
-    warming(on){if(on){group.visible=true;for(const e of parts)e.visible=false;for(const[i,M]of[[0,m],[1,m2]]){const e=parts[i];e.visible=true;e.material=M;e.frustumCulled=false;e.userData.full??=e.geometry.drawRange.count;e.geometry.setDrawRange(e.geometry.drawRange.start,3);}}else for(const e of parts){e.visible=true;e.frustumCulled=true;if(e.userData.full)e.geometry.setDrawRange(e.geometry.drawRange.start,e.userData.full);}},
+    warming(on){if(on){group.visible=gate.visible=true;for(const e of parts)e.visible=false;for(const[i,M]of[[0,m],[1,m2]]){const e=parts[i];e.visible=true;e.material=M;e.frustumCulled=false;e.userData.full??=e.geometry.drawRange.count;e.geometry.setDrawRange(e.geometry.drawRange.start,3);}}else{gate.visible=false;for(const e of parts){e.visible=true;e.frustumCulled=true;if(e.userData.full)e.geometry.setDrawRange(e.geometry.drawRange.start,e.userData.full);}}},
     got:0,ready:false,small,slot,places,lost,
     // eye: where the student's head is. on: the student is away from the desk
     update(eye,dt,on,all){for(let k=0;k<(all?1e4:1)&&queue.length;k++)queue.shift()();if(!W.ready)return;if(!on&&!W.near)return;
@@ -76,5 +89,5 @@ export async function loadWalk(R,home,cfg,room){ // home: the room seen from the
       this.wear(false);
       // near cells first
       for(const e of parts)e.renderOrder=1+Math.max(0,e.userData.mid.distanceTo(eye)-e.userData.r)*.001;},
-    end(){dead=true;wk.terminate();for(const t of made)gl.deleteTexture(t);out.dispose();for(const e of parts)e.geometry.dispose();m.dispose();m2.dispose();}};
+    end(){dead=true;wk.terminate();for(const t of made)gl.deleteTexture(t);out.dispose();for(const e of parts)e.geometry.dispose();m.dispose();for(const e of gate.children){e.geometry.dispose();e.material.dispose();}m2.dispose();}};
   return W;}
