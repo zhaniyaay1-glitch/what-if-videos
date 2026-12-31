@@ -16,9 +16,9 @@ export async function loadRoom(cfg){const b=await gz('data/room2.bin.gz'),d=new 
       for(let y=0;y<hh;y++){const y0=Math.max(0,y-1)*w,y1=y*w,y2=Math.min(hh-1,y+1)*w;for(let x=0;x<w;x++){const l=(x+w-1)%w,k=(x+1)%w,q=at(x,y)*2;o[q]=HF[tc[y1+x]];o[q+1]=HF[((td[y0+l]+td[y0+x]+td[y0+k]+td[y1+l]+td[y1+x]*2+td[y1+k]+td[y2+l]+td[y2+x]+td[y2+k])/10)|0];}}}
     const t=new THREE.DataTexture(o,W,H,THREE.RGFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};
   const n=cfg.extra?cfg.extra.length:0;const bk=cfg.back;const [P0,D0,P1,D1,P2,P3,D3]=await Promise.all([pic(cfg.plate),dep('data/depth0.gz',1920,960,1,1,3),n?pic(cfg.extraPic||'data/extra.webp'):null,n?dep('data/extra_d.gz',1920,960,2,2,1):null,cfg.front?pic(cfg.front.url):null,bk?pic(bk.url):null,bk?dep('data/back_d.gz',...bk.size,1,3,1):null]);
-  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{door:{value:0},P0:{value:P0},D0:{value:D0},P1:{value:P1},D1:{value:D1},P2:{value:P2},P3:{value:P3},D3:{value:D3},B:{value:bk?new THREE.Vector4(...bk.uv):new THREE.Vector4(9,9,9,9)},C:{value:(cfg.extra||[]).map(c=>new THREE.Vector3(...c))},F:{value:cfg.front?new THREE.Vector4(...cfg.front.uv):new THREE.Vector4(9,9,9,9)},fade:{value:1}},
+  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{door:{value:0},lift:{value:0},P0:{value:P0},D0:{value:D0},P1:{value:P1},D1:{value:D1},P2:{value:P2},P3:{value:P3},D3:{value:D3},B:{value:bk?new THREE.Vector4(...bk.uv):new THREE.Vector4(9,9,9,9)},C:{value:(cfg.extra||[]).map(c=>new THREE.Vector3(...c))},F:{value:cfg.front?new THREE.Vector4(...cfg.front.uv):new THREE.Vector4(9,9,9,9)},fade:{value:1}},
    vertexShader:'attribute vec3 tint;varying vec3 w,own;void main(){w=position;own=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`precision highp float;varying vec3 w,own;uniform sampler2D P0,D0,P1,D1,P2,P3,D3;uniform vec4 F,B;uniform float fade,door;${n?`uniform vec3 C[${n}];`:''}
+   fragmentShader:`precision highp float;varying vec3 w,own;uniform sampler2D P0,D0,P1,D1,P2,P3,D3;uniform vec4 F,B;uniform float fade,door,lift;${n?`uniform vec3 C[${n}];`:''}
    vec2 uvo(vec3 d){return vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989);}
    vec3 dirOf(vec2 u){float p=(u.x-.5)*6.2831853,t=(.5-u.y)*3.14159265;return vec3(sin(p)*cos(t),sin(t),-cos(p)*cos(t));}
    vec3 main0(vec2 u){if(u.x>F.x&&u.x<F.z&&u.y>F.y&&u.y<F.w)return texture2D(P2,(u-F.xy)/(F.zw-F.xy)).rgb;return texture2D(P0,u).rgb;}
@@ -28,8 +28,11 @@ export async function loadRoom(cfg){const b=await gz('data/room2.bin.gz'),d=new 
    float mx(vec2 s){vec3 t=texture2D(P3,s).rgb;return max(t.r,max(t.g,t.b));}
    float pit(vec2 s,vec3 t){float m=max(t.r,max(t.g,t.b));if(m>.55)return 0.;const vec2 o=vec2(.0016,.0012);m=min(m,min(min(mx(s+vec2(o.x,0.)),mx(s-vec2(o.x,0.))),min(mx(s+vec2(0.,o.y)),mx(s-vec2(0.,o.y)))));return 1.-smoothstep(.02,.055,m);}
    void main(){nn=normalize(cross(dFdx(w),dFdy(w)));
+#ifdef LIFT
+ if(lift>.002&&w.x>7.035&&w.x<7.25&&w.z<-3.02&&w.z>-4.38&&w.y<2.2&&w.y>.012)discard;
+#endif
 #ifdef OPEN
- if(w.z<-8.40&&w.z>-8.66&&abs(w.x)<.965&&w.y<2.235&&w.y>.02)discard;
+ if(door>.002&&w.z<-8.40&&w.z>-8.66&&abs(w.x)<.965&&w.y<2.235&&w.y>.02)discard;
 #endif
  vec3 v=w-vec3(0.,1.6,0.);float L=length(v);vec2 u=uvo(v/L);vec3 c;vec2 d=texture2D(D0,u).rg;
     float ok=L<d.r*1.012+.02?smoothstep(.90,.97,d.g/max(same(v/L,L),.05)):-1.;float sL=same(v/L,L)*.97;c=main0(u);
@@ -50,9 +53,16 @@ export async function loadRoom(cfg){const b=await gz('data/room2.bin.gz'),d=new 
       c=n>0.?mix(a/n,c,cl):best<.6?c:own;}
      if(ok>0.)c=mix(c,m,ok);}
     gl_FragColor=vec4(c*fade,1.);}`});
-  const m2=m.clone();m2.uniforms=m.uniforms;m2.defines={OPEN:1}; /* only while the door is open */ const mesh=new THREE.Mesh(g,m);mesh.userData.other=m2;mesh.frustumCulled=false;mesh.renderOrder=1;
+  const m2=m.clone();m2.uniforms=m.uniforms;m2.defines=cfg.lift?{OPEN:1,LIFT:1}:{OPEN:1}; /* only while the door is open */ const mesh=new THREE.Mesh(g,m);mesh.userData.other=m2;mesh.frustumCulled=false;mesh.renderOrder=1;
   // the two middle door wings slide aside; behind them the street, taken from the same picture without the door frame
   const U=m.uniforms,pic1=`uniform sampler2D P0,P2;uniform vec4 F;uniform float fade;vec3 look(vec3 q){vec3 d=normalize(q-vec3(0.,1.6,0.));vec2 u=vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989);if(u.x>F.x&&u.x<F.z&&u.y>F.y&&u.y<F.w)return texture2D(P2,(u-F.xy)/(F.zw-F.xy)).rgb;return texture2D(P0,u).rgb;}`;
   for(const s of[-1,1]){const w=new THREE.PlaneGeometry(.965,2.215);w.translate(s*.4825,1.1275,-8.50);const wm=new THREE.Mesh(w,new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{door:U.door,P0:U.P0,P2:U.P2,F:U.F,fade:U.fade},vertexShader:`uniform float door;varying vec3 o,p;void main(){o=position;p=position;p.x+=${s.toFixed(1)}*door*.93;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:`precision highp float;varying vec3 o,p;${pic1}void main(){if(abs(p.x)>1.02)discard;gl_FragColor=vec4(look(o)*fade,1.);}`}));wm.frustumCulled=false;wm.visible=false;mesh.add(wm);}
   const st=new THREE.Mesh(new THREE.PlaneGeometry(8,6).translate(0,2,-13),new THREE.ShaderMaterial({toneMapped:false,uniforms:{P0:U.P0,P2:U.P2,F:U.F,fade:U.fade},vertexShader:'varying vec3 o;void main(){o=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`precision highp float;varying vec3 o;${pic1}void main(){vec3 d=o-vec3(0.,1.6,0.);vec3 q=vec3(0.,1.6,0.)+d*(8.56/-d.z);float x=clamp(q.x,-.9,.9);q.y=clamp(q.y,.14,2.18);/* the frame and the handles in the middle are covered softly with the street beside them */vec3 l=look(vec3(x-.5,q.yz)),r=look(vec3(x+.5,q.yz)),c=look(vec3(x,q.yz));c=mix(c,mix(l,r,smoothstep(-.22,.22,x)),1.-smoothstep(.24,.38,abs(x)));gl_FragColor=vec4(c*fade,1.);}`}));st.frustumCulled=false;st.visible=false;mesh.add(st);
-  mesh.userData.open=v=>{U.door.value=v;mesh.material=v>.002?m2:m;for(const c of mesh.children)c.visible=v>.002;};return mesh;}
+  // the lift: its two leaves slide aside, behind them the cabin with a picture of its own
+  const gate=[...mesh.children],cab=[];if(cfg.lift){const PL=await pic(cfg.lift.url),LF=new THREE.Vector4(...cfg.lift.uv),q=(a,b,c,d)=>[a,b,c,a,c,d].flatMap(([x,y,z])=>[x,z,-y]),geo=a=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(a),3));return g;};
+    const X0=7.06,X1=7.2,X2=8.738,A=3.02,B1=4.38,C1=4.45,Y0=2.95,Z=2.32,T=2.2,walls=[q([X0,A,.013],[X1,A,.013],[X1,B1,.013],[X0,B1,.013]),q([X1,Y0,.013],[X2,Y0,.013],[X2,C1,.013],[X1,C1,.013]),q([X2,Y0,0],[X2,C1,0],[X2,C1,Z],[X2,Y0,Z]),q([X1,C1,0],[X2,C1,0],[X2,C1,Z],[X1,C1,Z]),q([X1,Y0,Z],[X2,Y0,Z],[X2,C1,Z],[X1,C1,Z]),q([X0,B1,0],[X1,B1,0],[X1,B1,T],[X0,B1,T]),q([X0,A,T],[X1,A,T],[X1,B1,T],[X0,B1,T])].flat();
+    cab.push(new THREE.Mesh(geo(walls),new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{PL:{value:PL},L:{value:LF},fade:U.fade},vertexShader:'varying vec3 o;void main(){o=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'precision highp float;varying vec3 o;uniform sampler2D PL;uniform vec4 L;uniform float fade;void main(){vec3 d=normalize(o-vec3(0.,1.6,0.));vec2 u=vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989);gl_FragColor=vec4(texture2D(PL,clamp((u-L.xy)/(L.zw-L.xy),.004,.996)).rgb*fade,1.);}'})));
+    for(const [a,b,s] of[[A,3.7,1],[3.7,B1,-1]])cab.push(new THREE.Mesh(geo(q([X0,a,.012],[X0,b,.012],[X0,b,T],[X0,a,T])),new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{lift:U.lift,P0:U.P0,P2:U.P2,F:U.F,fade:U.fade},vertexShader:`uniform float lift;varying vec3 o,p;void main(){o=position;p=position;p.z+=${s.toFixed(1)}*lift*.655;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:`precision highp float;varying vec3 o,p;${pic1}void main(){if(p.z>-3.02||p.z<-4.38)discard;gl_FragColor=vec4(look(o)*fade,1.);}`})));
+    for(const c of cab){c.frustumCulled=false;c.visible=false;mesh.add(c);}}
+  const wear=()=>{mesh.material=U.door.value>.002||U.lift.value>.002?m2:m;};
+  mesh.userData.open=v=>{U.door.value=v;wear();for(const c of gate)c.visible=v>.002;};mesh.userData.lift=v=>{if(!cab.length)return;U.lift.value=v;wear();for(const c of cab)c.visible=v>.002;};return mesh;}
