@@ -1,0 +1,1 @@
+window.xrd=new IWER.XRDevice(IWER.metaQuest3); xrd.installRuntime({forceInstall:true}); xrd.position.set(.6,1.72,.9); xrd.quaternion.set(0,Math.sin(.35),0,Math.cos(.35)); xrd.primaryInputMode='controller';

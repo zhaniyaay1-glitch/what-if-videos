@@ -1,0 +1,54 @@
+// what makes a person solid: the surface of the body for the student's hands, the give of body, head and arms when they are touched, steps away, turning to the student
+import * as THREE from 'three';
+const V=()=>new THREE.Vector3(),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const UP=new THREE.Vector3(0,1,0),_m=new THREE.Matrix4(),_v=V(),_n=V(),_q=new THREE.Quaternion(),_u=V(),_w=V(),CAM=new THREE.Vector3(0,1.6,0);
+// a soft spring for turning a part of the body; x: axis times angle
+class Spring{constructor(k,d,max){this.x=V();this.v=V();this.to=V();this.k=k;this.d=d;this.max=max;}
+  step(dt){for(let t=dt;t>0;t-=.012){const h=Math.min(.012,t);_v.copy(this.to).sub(this.x).multiplyScalar(this.k).addScaledVector(this.v,-this.d);this.v.addScaledVector(_v,h);this.x.addScaledVector(this.v,h);}const l=this.x.length();if(l>this.max){this.x.multiplyScalar(this.max/l);this.v.multiplyScalar(.5);}return l>.0008||this.v.length()>.004;}}
+export class Body{
+  constructor(p){this.p=p;p.body=this;this.off=V();this.to=V();this.yaw=0;this.yawTo=0;this.T=new THREE.Matrix4();this.still=0;this.pel=V();this.last=V();this.spine=new Spring(90,11,.5);this.head=new Spring(130,13,.6);this.arm={L:new Spring(70,9,.7),R:new Spring(70,9,.7)};this.angry=0;this.look=0;this.twist=0;this.count=0;this.quiet=0;this.bob=0;this.surface();}
+  // about every 4 cm one point of the skin or the clothes with its direction, tied to the bones
+  surface(){const g=this.p.mesh.geometry,P=g.attributes.position,N=g.attributes.normal,I=g.attributes.skinIndex,W=g.attributes.skinWeight,sk=this.p.mesh.skeleton,B=this.p.mesh.bindMatrix,cell=new Map(),idx=g.index,grp=g.groups,ok=new Uint8Array(P.count);
+    for(const G of grp){if(this.p.mats[G.materialIndex].name.includes('opacity'))continue;for(let i=G.start;i<G.start+G.count;i++)ok[idx.getX(i)]=1;}
+    // the places of all points in the room as they are now, to spread the chosen ones evenly
+    const M=sk.bones.map((b,i)=>new THREE.Matrix4().multiplyMatrices(sk.boneInverses[i],B)),R=sk.boneInverses.map(m=>m.clone().invert()),h=.042;
+    for(let i=0;i<P.count;i++){if(!ok[i])continue;_v.fromBufferAttribute(P,i).applyMatrix4(B);const s=_v.x>1?1:1;/* bind pose, in the units of the bones (cm) */const k=[Math.floor(_v.x/(h*100)),Math.floor(_v.y/(h*100)),Math.floor(_v.z/(h*100))].join();const c=[(Math.floor(_v.x/(h*100))+.5)*h*100,(Math.floor(_v.y/(h*100))+.5)*h*100,(Math.floor(_v.z/(h*100))+.5)*h*100],d=(_v.x-c[0])**2+(_v.y-c[1])**2+(_v.z-c[2])**2,o=cell.get(k);if(!o||d<o[1])cell.set(k,[i,d]);}
+    const L=[...cell.values()].map(x=>x[0]);this.n=L.length;this.M=M;this.bones=sk.bones;this.pt=new Float32Array(this.n*6);/* place and direction in the room */this.src=L.map(i=>({p:V().fromBufferAttribute(P,i),n:V().fromBufferAttribute(N,i),b:[0,1,2,3].map(k=>I.getComponent(i,k)),w:[0,1,2,3].map(k=>W.getComponent(i,k))}));
+    // which part of the body a point belongs to
+    const part=n=>/Head|Eye|Jaw|Lip|Mouth|Nose|Cheek|brow|Tongue|Caninus|Masseter|Neck/i.test(n)?'head':/_L_(Clavicle|UpperArm|Forearm|Hand|Finger)/.test(n)?'L':/_R_(Clavicle|UpperArm|Forearm|Hand|Finger)/.test(n)?'R':/Thigh|Calf|Foot|Toe/.test(n)?'leg':'body';for(const s of this.src){let k=0;for(let i=1;i<4;i++)if(s.w[i]>s.w[k])k=i;s.part=part(sk.bones[s.b[k]].name);}this.X=sk.bones.map(()=>new THREE.Matrix4());this.made=-1;}
+  skin(tick){if(this.made===tick)return;this.made=tick;const X=this.X,o=this.pt;for(let i=0;i<X.length;i++)X[i].multiplyMatrices(this.bones[i].matrixWorld,this.M[i]);let k=0;for(const s of this.src){let a=0,b=0,c=0,d=0,e=0,f=0;for(let j=0;j<4;j++){const w=s.w[j];if(w<.01)continue;const m=X[s.b[j]].elements,p=s.p,n=s.n;a+=w*(m[0]*p.x+m[4]*p.y+m[8]*p.z+m[12]);b+=w*(m[1]*p.x+m[5]*p.y+m[9]*p.z+m[13]);c+=w*(m[2]*p.x+m[6]*p.y+m[10]*p.z+m[14]);d+=w*(m[0]*n.x+m[4]*n.y+m[8]*n.z);e+=w*(m[1]*n.x+m[5]*n.y+m[9]*n.z);f+=w*(m[2]*n.x+m[6]*n.y+m[10]*n.z);}const l=1/Math.max(1e-9,Math.hypot(d,e,f));o[k++]=a;o[k++]=b;o[k++]=c;o[k++]=d*l;o[k++]=e*l;o[k++]=f*l;}}
+  // how deep is this point under the surface? gives [depth, direction outwards, part] or null
+  // only the surface near this place is asked: r around c
+  gather(c,r){const o=this.pt,e=this.few??=new Float32Array(this.n*6),I=this.fi??=new Uint16Array(this.n);let m=0;r*=r;for(let i=0;i<this.n;i++){const a=i*6,x=c.x-o[a],y=c.y-o[a+1],z=c.z-o[a+2];if(x*x+y*y+z*z<r){for(let k=0;k<6;k++)e[m*6+k]=o[a+k];I[m++]=i;}}this.m=m;return m>0;}
+  depth(q,r,out){const o=this.few,N=this.m;let best=.13*.13,k=-1;for(let i=0;i<N;i++){const a=i*6,x=q.x-o[a],y=q.y-o[a+1],z=q.z-o[a+2],d=x*x+y*y+z*z;if(d<best){best=d;k=i;}}if(k<0)return null;
+    // the surface around the nearest point: neighbours count too, so that it is round and not flat
+    const R2=(Math.sqrt(best)+.05)**2;let s=0,g=0;out.n.set(0,0,0);for(let i=0;i<N;i++){const a=i*6,x=q.x-o[a],y=q.y-o[a+1],z=q.z-o[a+2],d=x*x+y*y+z*z;if(d>R2)continue;const w=(1-d/R2)**2+1e-4;g+=w*(x*o[a+3]+y*o[a+4]+z*o[a+5]);out.n.x+=w*o[a+3];out.n.y+=w*o[a+4];out.n.z+=w*o[a+5];s+=w;}out.n.normalize();out.d=r-g/s;out.part=this.src[this.fi[k]].part;return out;}
+  // called by the person every frame, after the acted movement and before the look
+  live(dt,eye,room){const p=this.p,r=p.root,b=p.B.Bip01.position,P=this.pel.set(b.x/100,0,b.z/100),speed=dt>0?Math.hypot(P.x-this.last.x,P.z-this.last.z)/dt:0,jump=this.last.distanceTo(P)>.6;this.last.copy(P);this.sits=b.y<74;this.still=speed>.22||jump?0:this.still+dt;
+    if(jump&&dt>0){this.off.set(0,0,0);this.to.set(0,0,0);this.yaw=this.yawTo=0;}
+    // the way back to the acted place, once the student has left it
+    const me=_w.set(eye.x,0,eye.z);(this.me??=V()).copy(me);const at=_u.copy(P).add(this.off),gap=at.distanceTo(me),min=.46;
+    if(!this.sits){if(gap<min&&p.vis&&!p.off){/* nobody walks through the student */_v.copy(at).sub(me);if(_v.length()<.02)_v.set(0,0,-1);_v.normalize();const go=_v.clone().multiplyScalar(min-gap);this.push(go,room);this.off.add(go);this.hold=.8;}
+      this.hold=(this.hold||0)-dt;if(this.hold<=0){const home=_v.copy(P).distanceTo(me);if(home>min+.12){const k=Math.min(1,dt*(this.still<.4?2.2:1.1));this.to.multiplyScalar(1-k);if(this.to.length()<.004)this.to.set(0,0,0);}}
+      _v.copy(this.to).sub(this.off);const l=_v.length(),step=Math.min(l,dt*(1.0+l*2.2));if(l>1e-4){this.off.addScaledVector(_v,step/l);this.bob=Math.min(1,this.bob+dt*6);}else this.bob=Math.max(0,this.bob-dt*5);}
+    // turning to the student: first the eyes and the neck (people.js), then the back, then the whole body
+    const lens=Math.max(p.lens,Math.min(1,this.look)),c=_v.copy(CAM).sub(P),e=_u.copy(eye).sub(P).sub(this.off),A=wrap(Math.atan2(e.x,e.z)-Math.atan2(c.x,c.z)),far=Math.hypot(e.x,e.z)>.35;let want=far&&lens>.35?A:0;
+    if(this.sits||this.still<.5)want=0;let rest=wrap(want-this.yawTo);if(Math.abs(rest)>1.05||(want===0&&Math.abs(this.yawTo)>.01&&this.still<.5))this.yawTo=wrap(want-Math.sign(rest)*(want?.35:0));const y=wrap(this.yawTo-this.yaw);if(Math.abs(y)>.002){this.yaw=wrap(this.yaw+Math.sign(y)*Math.min(Math.abs(y),dt*(this.still<.5?3.5:2.4)));this.bob=Math.min(1,this.bob+dt*4);}
+    const tw=clamp(wrap((far&&lens>.35?A:0)-this.yaw),-1.6,1.6),t2=Math.abs(tw)>.42?Math.sign(tw)*Math.min(.62,Math.abs(tw)-.42):0;this.twist+=(t2-this.twist)*Math.min(1,dt*3.2);
+    // the whole person: turned around the hips and moved
+    const cy=Math.cos(this.yaw),sy=Math.sin(this.yaw);r.quaternion.setFromAxisAngle(UP,this.yaw);const lift=this.bob*Math.abs(Math.sin((p.clockT=(p.clockT||0)+dt)*9))*.012;r.position.set(P.x+this.off.x-(P.x*cy+P.z*sy),lift,P.z+this.off.z-(-P.x*sy+P.z*cy));this.T.compose(r.position,r.quaternion,_n.set(1,1,1));
+    const a=this.spine.step(dt),h=this.head.step(dt),al=this.arm.L.step(dt),ar=this.arm.R.step(dt);if(a||h||al||ar||Math.abs(this.twist)>.004){r.updateMatrixWorld(true);const bend=(n,x,k)=>{const l=x.length()*k;if(l<1e-4)return;_q.setFromAxisAngle(_n.copy(x).normalize(),l);const B=p.B[n];p.turn(B,_q);B.updateMatrixWorld(true);};
+      if(Math.abs(this.twist)>.004)for(const n of['Bip01_Spine','Bip01_Spine1','Bip01_Spine2']){_q.setFromAxisAngle(UP,this.twist/3);p.turn(p.B[n],_q);p.B[n].updateMatrixWorld(true);}
+      if(a)for(const n of['Bip01_Spine','Bip01_Spine1','Bip01_Spine2'])bend(n,this.spine.x,.34);if(h){bend('Bip01_Neck',this.head.x,.35);bend('Bip01_Head',this.head.x,.65);}if(al)bend('Bip01_L_UpperArm',this.arm.L.x,1);if(ar)bend('Bip01_R_UpperArm',this.arm.R.x,1);}
+    this.look=Math.max(0,this.look-dt*.45);this.angry=Math.max(0,this.angry-dt*.32);this.quiet-=dt;}
+  // an annoyed face on top of the acted one
+  face(){const k=Math.min(1,this.angry);if(k<.01)return;const p=this.p,I=p.mesh.morphTargetInfluences,s=(n,v)=>{const i=p.mi[n];if(i!==undefined)I[i]=Math.max(I[i],v*k);};for(const S of['Left','Right']){s('AK_0'+(S=='Left'?1:2)+'_BrowDown'+S,.95);s('AK_'+(S=='Left'?19:20)+'_EyeSquint'+S,.4);s('AK_'+(S=='Left'?30:31)+'_MouthFrown'+S,.45);s('AK_'+(S=='Left'?50:51)+'_NoseSneer'+S,.35);const m=p.mi['AK_'+(S=='Left'?44:45)+'_MouthSmile'+S];if(m!==undefined)I[m]*=1-k;}}
+  // may the person stand there? room: distance to the nearest thing for a place in the room
+  push(d,room){if(!room)return d;const l=d.length();if(l<1e-5)return d;const at=_n.copy(this.pel).add(this.off),c0=room(at.x,at.z);for(let k=1;k>.05;k-=.2){const c=room(at.x+d.x*k,at.z+d.z*k);if(c>.02||c>=c0-.005)return d.multiplyScalar(k);}return d.set(0,0,0);}
+  // the student wants to pass: a step aside
+  yield(dx,dz,room){if(this.sits)return;const l=Math.hypot(dx,dz);if(l<1e-6)return;const go=new THREE.Vector3(dx,0,dz),s=new THREE.Vector3(-dz,0,dx).multiplyScalar(Math.sign((this.pel.x+this.off.x)*-dz+(this.pel.z+this.off.z)*dx)||1);this.push(go,room);if(go.length()<l*.4){go.copy(s);this.push(go,room);if(go.length()<l*.4){go.copy(s).negate();this.push(go,room);}}this.to.copy(this.off).add(go);this.off.add(go);this.hold=1.2;this.look=Math.max(this.look,1);}
+  // the student's hand meets the body. at: where; dir: the way the hand moves (into the body); force 0..1
+  give(at,dir,part,force,room){const flat=_w.set(dir.x,0,dir.z);if(flat.length()<.05)flat.set(this.pel.x+this.off.x-at.x,0,this.pel.z+this.off.z-at.z);flat.normalize();/* a step away from the student, a little to the side the hand pushes to */const away=new THREE.Vector3(this.pel.x+this.off.x-this.me.x,0,this.pel.z+this.off.z-this.me.z).normalize();const ax=new THREE.Vector3().crossVectors(UP,flat);
+    this.spine.v.addScaledVector(ax,(part=='leg'?.3:part=='head'?.8:1.6)*force*3.2);if(part=='head')this.head.v.addScaledVector(ax,7.5*force);else this.head.v.addScaledVector(ax,-1.6*force);if(part=='L'||part=='R')this.arm[part].v.addScaledVector(ax,7*force);
+    if(!this.sits){const go=away.multiplyScalar(1.3).add(flat).normalize().multiplyScalar(.13+.30*force);this.push(go,room);this.to.copy(this.off).add(go);this.hold=2.4+force*2;}this.look=2.2;}
+}

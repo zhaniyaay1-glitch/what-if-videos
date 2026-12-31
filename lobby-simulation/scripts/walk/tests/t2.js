@@ -1,0 +1,9 @@
+(async()=>{const o={},r=v=>[v.x,v.y,v.z].map(x=>+x.toFixed(2));try{H.light();G.from=1;document.getElementById('vr').click();await H.until(()=>G.R.xr.isPresenting);await H.frames(6);await H.until(()=>G.cards.list.length==3);await H.s(900);const A=G.person.arman,b=A.body,V=A.headPos.clone();o.arman=r(b.pel);o.head=r(A.headPos);
+ // slowly to the chest
+ const chest=A.B.Bip01_Spine2.getWorldPosition(V.clone()),palm=()=>G.hands.s.find(x=>x.side=='right').pose[7].p,dir=chest.clone().sub(H.eye().setY(chest.y)).normalize();o.chest=r(chest);
+ for(let k=10;k>=-1;k--){await H.at('right',chest.clone().addScaledVector(dir,-.10-k*.035));}await H.frames(4);const tr=G.touch.h.right;o.off=r(tr.off);o.log1=G.log.filter(l=>l.type=='touch').map(l=>[l.who,l.how]);o.gave=r(b.to);o.spine=+b.spine.x.length().toFixed(3);await H.s(900);o.stepped=r(b.off);o.look=+b.look.toFixed(2);
+ for(let k=0;k<12;k++)await H.at('right',chest.clone().addScaledVector(dir,-.15-k*.06));await H.s(3500);
+ // a blow: quick way through the place of the body
+ const c2=A.B.Bip01_Spine2.getWorldPosition(V.clone());const c=xrd.controllers.right;for(let k=0;k<6;k++){const G0=G.hands.s.find(x=>x.side=='right').grip.getWorldPosition(V.clone()),t=c2.clone().addScaledVector(dir,-.75+k*.13),inv=G.move.M.clone().invert(),q=G0.applyMatrix4(inv),w=t.applyMatrix4(inv);c.position.set(c.position.x+w.x-q.x,c.position.y+w.y-q.y,c.position.z+w.z-q.z);await H.frames(1);}
+ o.vel=+tr.vel.length().toFixed(2);await H.frames(3);o.log2=G.log.filter(l=>l.type=='touch').map(l=>[l.who,l.how]);o.angry=+b.angry.toFixed(2);await H.s(600);o.said=G.log.filter(l=>l.how=='touched').map(l=>l.who+': '+l.say);o.off2=r(b.off);await H.at('right',chest.clone().addScaledVector(dir,-.8));await H.s(6000);o.home=r(b.off);
+ }catch(e){o.err=String(e.stack||e);}return o})()
