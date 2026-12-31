@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Последний этаж</title>
+<meta name="claude:search" content="Последний этаж: an interactive livestream story game in Russian. Viewers' gifts decide what a courier does on each floor of an endless apartment house whose lights are going out. Cartoon scenes, two balconies that collect gifts, viewers' nicknames in windows, and test buttons that send pretend gifts and comments.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div id="frame"><div id="stage">
+    <svg id="art" width="1080" height="1920" viewBox="0 0 1080 1920" aria-hidden="true"></svg>
+    <div id="head"><h1 id="title"></h1><p id="rule"></p></div>
+    <div id="line" aria-live="polite"><b id="who"></b><span id="text"></span></div>
+    <div id="timer" hidden><svg viewBox="0 0 108 108"><circle cx="54" cy="54" r="44"/><circle id="arc" cx="54" cy="54" r="44" pathLength="100"/></svg><b id="sec"></b></div>
+    <div id="toasts"></div>
+    <div id="final" hidden></div>
+    <button id="play" type="button">Начать игру</button>
+  </div></div>
+  <aside id="panel">
+    <h2>Последний этаж</h2>
+    <p id="intro">Подарки зрителей решают, что сделает курьер. Проверьте игру кнопками ниже, потом подключите свой эфир.</p>
+    <form id="setup">
+      <div class="live-only">
+        <label for="user">Ваш ник в TikTok</label><input id="user" name="user" placeholder="@nickname" autocomplete="off">
+      </div>
+      <div class="pair">
+        <div><label for="gift1">Подарок за 1</label><select id="gift1"></select></div>
+        <div><label for="gift2">Подарок за 2</label><select id="gift2"></select></div>
+      </div>
+      <label for="seconds">Время на выбор</label>
+      <select id="seconds"><option value="30">30 секунд</option><option value="40" selected>40 секунд</option><option value="60">60 секунд</option><option value="90">90 секунд</option></select>
+      <button id="go" type="submit">Начать игру</button>
+      <p id="status" role="status"></p>
+    </form>
+    <section id="test">
+      <h3>Проверка без эфира</h3>
+      <div class="grid">
+        <button data-do="g0">1: подарок</button><button data-do="g1">2: подарок</button>
+        <button data-do="c0">1: в чат</button><button data-do="c1">2: в чат</button>
+        <button data-do="other">Другой подарок</button><button data-do="likes">100 нажатий</button>
+      </div>
+      <label class="check"><input type="checkbox" id="crowd"> Придуманные зрители играют сами</label>
+      <button id="skip">Быстрее до следующей сцены</button>
+      <label class="check"><input type="checkbox" id="sound" checked> Звук</label>
+    </section>
+    <p class="live-only" id="tip">Во время эфира нажмите H, чтобы спрятать или вернуть эту панель.</p>
+  </aside>
+</main>
+<script type="module" src="game.js"></script>
+</body>
+</html>
