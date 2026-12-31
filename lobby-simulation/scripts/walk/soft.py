@@ -4,7 +4,7 @@ import sys,gzip,json,os,numpy as np; sys.path.insert(0,'/home/user/work/walk'); 
 G='/home/user/work/game/web/data/'; J=json.load(open(G+'walk/walk.json'))['places']; f=np.load(W+'final.npz'); R=rayer(f['P'],f['I']); T=f['P'][f['I']]; NN=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); NN/=np.maximum(np.linalg.norm(NN,axis=1,keepdims=True),1e-12)
 w,h=1920,960; y,x=np.mgrid[0:h,0:w]; lat=(.5-(y+.5)/h)*np.pi; lon=((x+.5)/w-.5)*2*np.pi; V=np.stack([np.cos(lat)*np.sin(lon),np.sin(lat),-np.cos(lat)*np.cos(lon)],-1).astype(np.float32); FAR=13.
 def one(i):
-    u=np.frombuffer(gzip.open(W+'depth_raw/'+('h.gz' if i<0 else f'd{i}.gz')).read(),np.uint16).reshape(h,w); D=(np.cumsum(u.astype(np.uint32),1).astype(np.uint16)/3000).astype(np.float32)
+    u=np.frombuffer(gzip.open(G+('depth0.gz' if i<0 else f'walk/d{i}.gz')).read(),np.uint16).reshape(h,w); D=(np.cumsum(u.astype(np.uint32),1).astype(np.uint16)/3000).astype(np.float32)
     C=np.array([0,1.6,0] if i<0 else J[i],np.float32); tri=R.intersects_first(np.repeat(C[None],h*w,0),V.reshape(-1,3)); n=np.where(tri[:,None]>=0,NN[np.maximum(tri,0)],0).reshape(h,w,3).astype(np.float32)
     v=V; d=D; c=(n*v).sum(-1); bad=np.abs(c)<.03; flat=np.abs(n[...,1])>.99; n[bad]=v[bad]; c=np.where(bad,1,c); k=d*c   # the plane of every point: n.p = k (from the camera)
     best=np.full(d.shape,99.,np.float32); st=1/np.maximum(np.cos(lat),.08); yy,xx=np.mgrid[0:h,0:w]
